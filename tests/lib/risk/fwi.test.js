@@ -40,4 +40,20 @@ describe('computeFwi — índice canadense de risco de incêndio', () => {
     expect(['fwi', 'ffmc', 'dmc', 'dc', 'bui', 'isi'].every((key) => Number.isFinite(result[key]))).toBe(true)
     expect(['fwi', 'ffmc', 'dmc', 'dc', 'bui', 'isi'].every((key) => Number.isFinite(invalid[key]))).toBe(true)
   })
+
+  it('usa 100% de umidade quando a leitura está ausente', () => {
+    const absent = computeFwi({ tempMax: 38, humidityMin: null, windMax: 45, precipSum: 0 })
+    const empty = computeFwi({ tempMax: 38, humidityMin: '', windMax: 45, precipSum: 0 })
+    const saturated = computeFwi({ tempMax: 38, humidityMin: 100, windMax: 45, precipSum: 0 })
+
+    expect(absent).toEqual(saturated)
+    expect(empty).toEqual(saturated)
+  })
+
+  it('usa zero para temperatura, vento e chuva ausentes', () => {
+    const absent = computeFwi({ tempMax: null, humidityMin: 40, windMax: null, precipSum: null })
+    const zeros = computeFwi({ tempMax: 0, humidityMin: 40, windMax: 0, precipSum: 0 })
+
+    expect(absent).toEqual(zeros)
+  })
 })

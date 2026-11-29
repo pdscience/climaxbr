@@ -1,4 +1,4 @@
-import { clamp, numeric } from '../format.js'
+import { clamp } from '../format.js'
 
 // Códigos iniciais padrão do sistema canadense (Van Wagner & Pickett, 1985).
 export const INITIAL_CODES = Object.freeze({ ffmc: 85, dmc: 6, dc: 15 })
@@ -9,8 +9,9 @@ const DAY_LENGTH = 9.1
 const DRYING_FACTOR = 1.7
 
 function reading(value, fallback) {
-  const number = numeric(value, fallback)
-  return number === null ? fallback : number
+  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return fallback
+  const number = Number(value)
+  return Number.isFinite(number) ? number : fallback
 }
 
 export function computeFwi(weather = {}) {

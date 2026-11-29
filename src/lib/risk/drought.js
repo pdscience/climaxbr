@@ -43,6 +43,7 @@ const ACTIONS = {
 }
 
 function reading(value) {
+  if (value === null || value === undefined || (typeof value === 'string' && value.trim() === '')) return null
   const number = Number(value)
   return Number.isFinite(number) ? number : null
 }

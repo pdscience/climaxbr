@@ -48,6 +48,22 @@ describe('evaluateDrought — seca classificada pelo FWI', () => {
     })
   })
 
+  it('trata leituras explicitamente nulas como dados insuficientes', () => {
+    const scenarios = [
+      { tempMax: null, humidityMin: null, windMax: null, precipSum: null },
+      { tempMax: 38, humidityMin: null, windMax: 45, precipSum: 0 },
+      { tempMax: '', humidityMin: 12, windMax: 45, precipSum: 0 }
+    ]
+
+    scenarios.forEach((day) => {
+      const result = evaluateDrought(weatherWith(day), [], location)
+      expect(result.level).toBe('baixo')
+      expect(result.score).toBeLessThanOrEqual(38)
+      expect(result.inputs.fwi).toBeNull()
+      expect(result.narrative.join(' ')).toMatch(/dados insuficientes/i)
+    })
+  })
+
   it('informa a anomalia térmica no resultado quando ela é fornecida', () => {
     const anomaly = { tempAnomaly: 3.2, accumulatedPrecip: 12, dryDays: 18, meanTemp: 25, fetchedAt: 1 }
     const result = evaluateDrought(
