@@ -118,18 +118,38 @@ describe('evaluateSmoke — ausência de dados de ar', () => {
     })
   })
 
-  it('trata leituras nulas, vazias ou não numéricas como indisponíveis', () => {
-    const scenarios = [
-      withAir(null, null),
-      withAir('', 0),
-      withAir(0, undefined),
-      withAir('abc', 200)
-    ]
+  it('trata duas leituras inválidas como ausência total de ar', () => {
+    const scenarios = [withAir(null, null), withAir('', undefined), withAir('abc', null)]
     scenarios.forEach((context) => {
       const result = evaluateSmoke({}, [], location, context)
       expect(result.level).toBe('baixo')
-      expect(result.score).toBeLessThanOrEqual(38)
+      expect(result.score).toBe(0)
       expect(result.narrative.join(' ')).toContain('Qualidade do ar indisponível')
     })
+  })
+
+  it('classifica PM2.5 crítica sem AQI e explicita o sinal indisponível', () => {
+    const result = evaluateSmoke({}, [], location, withAir(200, null))
+    expect(result.level).toBe('critico')
+    expect(result.score).toBeGreaterThanOrEqual(90)
+    expect(result.criteria).toEqual({ pm25: true, aqi: false })
+    expect(result.inputs).toEqual({ pm25: 200, usAqi: null })
+    expect(result.narrative.join(' ')).toMatch(/AQI indisponível/i)
+  })
+
+  it('classifica AQI crítico sem PM2.5 e explicita o sinal indisponível', () => {
+    const result = evaluateSmoke({}, [], location, withAir(null, 250))
+    expect(result.level).toBe('critico')
+    expect(result.score).toBeGreaterThanOrEqual(90)
+    expect(result.criteria).toEqual({ pm25: false, aqi: true })
+    expect(result.inputs).toEqual({ pm25: null, usAqi: 250 })
+    expect(result.narrative.join(' ')).toMatch(/PM2[.,]5 indisponível/i)
+  })
+
+  it('renormaliza o score quando apenas um sinal está disponível', () => {
+    expect(evaluateSmoke({}, [], location, withAir(24, null)).score).toBeCloseTo(9.6)
+    expect(evaluateSmoke({}, [], location, withAir(null, 120)).score).toBeCloseTo(40)
+    expect(evaluateSmoke({}, [], location, withAir('', 0)).score).toBe(0)
+    expect(evaluateSmoke({}, [], location, withAir(0, undefined)).score).toBe(0)
   })
 })

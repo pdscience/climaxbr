@@ -50,39 +50,67 @@ function reading(value) {
   return Number.isFinite(number) ? number : null
 }
 
+function meets(value, threshold) {
+  return value !== null && value >= threshold
+}
+
 function levelFor(pm25, aqi) {
-  if (pm25 >= 150 || aqi >= 200) return 'critico'
-  if (pm25 >= 55 || aqi >= 150) return 'alto'
-  if (pm25 >= 25 || aqi >= 100) return 'moderado'
+  if (meets(pm25, 150) || meets(aqi, 200)) return 'critico'
+  if (meets(pm25, 55) || meets(aqi, 150)) return 'alto'
+  if (meets(pm25, 25) || meets(aqi, 100)) return 'moderado'
   return 'baixo'
 }
 
 function criteriaFor(level, pm25, aqi) {
-  if (level === 'critico') return { pm25: pm25 >= 150, aqi: aqi >= 200 }
-  if (level === 'alto') return { pm25: pm25 >= 55, aqi: aqi >= 150 }
-  if (level === 'moderado') return { pm25: pm25 >= 25, aqi: aqi >= 100 }
+  if (level === 'critico') return { pm25: meets(pm25, 150), aqi: meets(aqi, 200) }
+  if (level === 'alto') return { pm25: meets(pm25, 55), aqi: meets(aqi, 150) }
+  if (level === 'moderado') return { pm25: meets(pm25, 25), aqi: meets(aqi, 100) }
   return { pm25: false, aqi: false }
 }
 
 function scoreFor(pm25, aqi, level) {
-  return clampScoreByLevel(clamp((pm25 / 250) * 60 + (aqi / 300) * 40, 0, 100), level)
+  const hasPm25 = pm25 !== null
+  const hasAqi = aqi !== null
+  let raw
+  if (hasPm25 && hasAqi) raw = (pm25 / 250) * 60 + (aqi / 300) * 40
+  else if (hasPm25) raw = (pm25 / 250) * 100
+  else if (hasAqi) raw = (aqi / 300) * 100
+  else raw = 0
+  return clampScoreByLevel(clamp(raw, 0, 100), level)
 }
 
 export function evaluateSmoke(weather, hotspots, location, context = {}) {
   const air = context && context.air ? context.air : {}
   const pm25 = reading(air.pm25)
   const usAqi = reading(air.usAqi)
-  const complete = pm25 !== null && usAqi !== null
-  const level = complete ? levelFor(pm25, usAqi) : 'baixo'
-  const score = complete ? scoreFor(pm25, usAqi, level) : 0
+  const hasPm25 = pm25 !== null
+  const hasAqi = usAqi !== null
+  const available = hasPm25 || hasAqi
+  const level = available ? levelFor(pm25, usAqi) : 'baixo'
+  const score = available ? scoreFor(pm25, usAqi, level) : 0
 
-  const narrative = complete
-    ? [
-        DIAGNOSTICS[level],
-        'PM2.5 de ' + formatNumber(pm25, 1) + ' µg/m³ e índice AQI de ' + formatNumber(usAqi, 0) +
-        ', com limites de 25/55/150 µg/m³ e 100/150/200 para os níveis moderado, alto e crítico.'
-      ]
-    : [UNAVAILABLE]
+  let narrative
+  if (hasPm25 && hasAqi) {
+    narrative = [
+      DIAGNOSTICS[level],
+      'PM2.5 de ' + formatNumber(pm25, 1) + ' µg/m³ e índice AQI de ' + formatNumber(usAqi, 0) +
+      ', com limites de 25/55/150 µg/m³ e 100/150/200 para os níveis moderado, alto e crítico.'
+    ]
+  } else if (hasPm25) {
+    narrative = [
+      DIAGNOSTICS[level],
+      'AQI indisponível na resposta da estação; classificação calculada apenas com PM2.5 de ' +
+      formatNumber(pm25, 1) + ' µg/m³ e limites de 25/55/150 µg/m³.'
+    ]
+  } else if (hasAqi) {
+    narrative = [
+      DIAGNOSTICS[level],
+      'PM2.5 indisponível na resposta da estação; classificação calculada apenas com o índice AQI de ' +
+      formatNumber(usAqi, 0) + ' e limites de 100/150/200.'
+    ]
+  } else {
+    narrative = [UNAVAILABLE]
+  }
 
   return {
     id: 'smoke',
@@ -90,7 +118,7 @@ export function evaluateSmoke(weather, hotspots, location, context = {}) {
     level,
     score,
     meta: levelMeta(level),
-    criteria: complete ? criteriaFor(level, pm25, usAqi) : { pm25: false, aqi: false },
+    criteria: available ? criteriaFor(level, pm25, usAqi) : { pm25: false, aqi: false },
     inputs: { pm25, usAqi },
     narrative,
     peak: null,
