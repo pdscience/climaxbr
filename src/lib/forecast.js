@@ -1,3 +1,5 @@
+import { dateShort, weekdayShort } from './datetime.js'
+
 export function getUpcomingHours(weather, limit) {
   if (!weather || !Array.isArray(weather.hourly)) return []
   const startKey = String((weather.current && weather.current.time) || '').slice(0, 13)
@@ -50,7 +52,23 @@ export function buildWindowSummary(weather, riskFn) {
   }
 }
 
-export function buildForecastTimeline(weather) {
-  if (!weather || !Array.isArray(weather.daily)) return []
-  return weather.daily
+export function buildForecastTimeline(weather, riskFn) {
+  const hours = getUpcomingHours(weather, 72)
+  const out = []
+  for (let i = 0; i < hours.length; i += 6) {
+    const hour = hours[i]
+    out.push({
+      time: hour.time,
+      hour: String(hour.time).slice(11, 16),
+      weekday: weekdayShort(hour.time),
+      dateShort: dateShort(hour.time),
+      temp: hour.temp,
+      humidity: hour.humidity,
+      wind: hour.wind,
+      gust: hour.gust,
+      windDir: hour.windDir,
+      risk: riskFn(hour)
+    })
+  }
+  return out
 }
