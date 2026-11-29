@@ -20,6 +20,22 @@
           <span v-if="location.population" class="text-slate-700">•</span>
           <span v-if="location.population">População {{ formatInteger(location.population) }}</span>
         </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <button type="button" class="btn btn-ghost" @click="emit('toggle-favorite')">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#i-map-pin"/></svg>
+            {{ favoriteActive ? 'Remover dos favoritos' : 'Salvar nos favoritos' }}
+          </button>
+          <button
+            v-for="favorite in favorites"
+            :key="favorite.lat + ':' + favorite.lon"
+            type="button"
+            class="pill cyan"
+            :title="'Ir para ' + favorite.name"
+            @click="emit('select-favorite', favorite)"
+          >
+            {{ favorite.name }}<span v-if="favorite.uf">/{{ favorite.uf }}</span>
+          </button>
+        </div>
       </div>
 
       <div class="flex w-full flex-col gap-2 sm:flex-row xl:w-auto xl:items-center">
@@ -90,12 +106,15 @@ defineProps({
   showCityResults: { type: Boolean, default: false },
   searchLoading: { type: Boolean, default: false },
   searchError: { type: String, default: '' },
-  manual: { type: Object, required: true }
+  manual: { type: Object, required: true },
+  favorites: { type: Array, default: () => [] },
+  favoriteActive: { type: Boolean, default: false }
 })
 
 const emit = defineEmits([
   'update:cityQuery', 'show-results', 'hide-results', 'search',
-  'select-city', 'toggle-manual', 'update:manual-field', 'apply-manual'
+  'select-city', 'toggle-manual', 'update:manual-field', 'apply-manual',
+  'toggle-favorite', 'select-favorite'
 ])
 
 function onQueryInput(event) {

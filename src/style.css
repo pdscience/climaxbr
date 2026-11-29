@@ -358,3 +358,5 @@
     .app-shell .legend-key-measure { color: #34d399 !important; font-size: 12px !important; font-weight: 800; }
     .app-shell .legend-key-source { color: #67e8f9 !important; font-size: 12px !important; font-weight: 800; }
     .app-shell .legend-key-value { color: #f87171 !important; font-size: 12px !important; font-weight: 800; }
+    .risk-escalated .top-flare { animation: escalationPulse 1s ease-in-out 5; }
+    @keyframes escalationPulse { 0%, 100% { opacity: 1; filter: none; } 50% { opacity: .45; filter: brightness(1.6); } }

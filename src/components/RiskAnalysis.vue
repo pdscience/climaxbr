@@ -36,6 +36,10 @@
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"/></svg>
         Exportar .txt
       </button>
+      <button type="button" class="btn" @click="emit('export-json')">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-database"/></svg>
+        Exportar JSON
+      </button>
       <button type="button" class="btn btn-ghost" @click="emit('update:activeTab', 'dispatch')">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-radio"/></svg>
         Despacho
@@ -57,7 +61,7 @@ const props = defineProps({
   copyFeedback: { type: String, default: '' }
 })
 
-const emit = defineEmits(['update:activeTab', 'copy', 'download'])
+const emit = defineEmits(['update:activeTab', 'copy', 'download', 'export-json'])
 
 const rows = computed(() => criteriaRows(props.activeRisk))
 </script>

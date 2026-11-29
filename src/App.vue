@@ -41,11 +41,15 @@
       :weather-loading="weatherLoading"
       :inpe-loading="inpeLoading"
       :api="api"
+      :data-freshness="dataFreshness"
+      :air-state="airState"
+      :anomaly-state="anomalyState"
       :alert-settings="alertSettings"
       :alert-enabled="alertEnabled"
       @toggle-simulation="actions.toggleSimulation"
       @refresh="actions.refreshAll"
       @request-alerts="actions.requestAlerts"
+      @retry-source="actions.retrySource"
     />
 
     <main class="mx-auto max-w-[1600px] px-4 py-4 sm:px-6 sm:py-5">
@@ -63,7 +67,15 @@
           <strong class="mono text-[9px] font-bold uppercase tracking-[.12em]">{{ api.weather.state === 'cache' ? 'Telemetria em cache local' : 'Falha de sincronização meteorológica' }}</strong>
           <p class="mt-0.5 text-[10px] leading-relaxed text-amber-100/75">{{ weatherError }}</p>
         </div>
-        <button type="button" class="btn btn-primary ml-auto shrink-0" @click="actions.loadWeather">Tentar novamente</button>
+        <button type="button" class="btn btn-primary ml-auto shrink-0" @click="actions.retrySource('weather')">Tentar novamente</button>
+      </div>
+
+      <div v-if="dataWarnings.length && !simulation" class="warning-banner" role="status">
+        <svg class="icon mt-0.5 shrink-0" aria-hidden="true"><use href="#i-alert"/></svg>
+        <div>
+          <strong class="mono text-[9px] font-bold uppercase tracking-[.12em]">Dado suspeito detectado</strong>
+          <p class="mt-0.5 text-[10px] leading-relaxed text-amber-100/75">{{ dataWarnings.join(' ') }} Confirme a leitura antes de decidir.</p>
+        </div>
       </div>
 
       <LocationPanel
@@ -78,6 +90,10 @@
         :search-loading="searchLoading"
         :search-error="searchError"
         :manual="manual"
+        :favorites="favorites"
+        :favorite-active="favoriteActive"
+        @toggle-favorite="onToggleFavorite"
+        @select-favorite="actions.applyLocation"
         @update:cityQuery="cityQuery = $event"
         @show-results="showCityResults = true"
         @hide-results="showCityResults = false"
@@ -137,6 +153,7 @@
           @update:activeTab="activeTab = $event"
           @copy="actions.copyActiveBulletin"
           @download="actions.downloadBulletin"
+          @export-json="exportSnapshotJson"
         />
       </div>
 
@@ -244,7 +261,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed as vueComputed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import ForecastTimeline from './components/ForecastTimeline.vue'
 import LocationPanel from './components/LocationPanel.vue'
@@ -254,8 +271,11 @@ import RiskAnalysis from './components/RiskAnalysis.vue'
 import RiskSelector from './components/RiskSelector.vue'
 import TacticalMap from './components/TacticalMap.vue'
 import TelemetryGrid from './components/TelemetryGrid.vue'
+import { useBrowserPresence } from './composables/useBrowserPresence.js'
 import { useDashboardData } from './composables/useDashboardData.js'
 import { MONITOR_RADIUS_KM } from './lib/constants.js'
+import { isFavorite, readFavorites, saveFavorites, toggleFavorite } from './lib/favorites.js'
+import { locationFromSearch, searchFromLocation } from './lib/urlState.js'
 
 const { state, computed, actions } = useDashboardData()
 const {
@@ -265,7 +285,8 @@ const {
   timezoneCityLabel, max72, sparkTemp, sparkHumidity, sparkGust,
   humidityStatus, humidityValueClass, fireRisk, gaugeCircumference,
   gaugeOffset, peakRiskLabel, peakRiskClass, operationalReading, riskContext,
-  forecastTimeline, riskHistory, operationalContext
+  forecastTimeline, riskHistory, operationalContext,
+  dataFreshness, dataWarnings, highestRiskLevel
 } = computed
 const {
   api, location, manual, simulation, weatherLoading, inpeLoading, weatherError,
@@ -276,7 +297,17 @@ const {
 
 const monitoringRadius = MONITOR_RADIUS_KM
 const mapError = ref('')
+const favorites = ref(readFavorites())
+const favoriteActive = vueComputed(() => isFavorite(favorites.value, location.value))
+const presence = useBrowserPresence()
 let refreshTimer = null
+
+watch(highestRiskLevel, (level, previous) => {
+  presence.apply(level)
+  if (previous && level !== previous && (level === 'alto' || level === 'critico')) {
+    presence.flash(typeof document !== 'undefined' ? document.querySelector('.app-shell') : null)
+  }
+}, { immediate: true })
 
 function onMapError(message) {
   mapError.value = message
@@ -286,7 +317,56 @@ function updateManualField({ field, value }) {
   state.manual[field] = value
 }
 
+function onToggleFavorite() {
+  favorites.value = toggleFavorite(favorites.value, location.value)
+  saveFavorites(favorites.value)
+}
+
+function locationFromUrl() {
+  if (typeof window === 'undefined') return null
+  return locationFromSearch(window.location.search)
+}
+
+function syncLocationUrl() {
+  if (typeof window === 'undefined' || !window.history || !window.history.replaceState) return
+  window.history.replaceState(null, '', window.location.pathname + searchFromLocation(location.value))
+}
+
+function exportSnapshotJson() {
+  try {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      simulation: simulation.value,
+      location: { ...location.value },
+      current: current.value,
+      context: operationalContext.value,
+      risks: risks.value.map((risk) => ({
+        id: risk.id, label: risk.label, level: risk.level, score: risk.score,
+        criteria: risk.criteria, inputs: risk.inputs, narrative: risk.narrative
+      })),
+      bulletin: bulletin.value
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'CLIMAXBR_snapshot_' + new Date().toISOString().slice(0, 10) + '.json'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    setTimeout(() => URL.revokeObjectURL(url), 1500)
+    actions.notify('Snapshot exportado em JSON.', 'success')
+  } catch (error) {
+    actions.notify('Falha ao exportar o snapshot em JSON.', 'error')
+  }
+}
+
+watch(() => [location.value.lat, location.value.lon, location.value.name], syncLocationUrl)
+
 onMounted(() => {
+  const shared = locationFromUrl()
+  if (shared) actions.applyLocation(shared)
+  else syncLocationUrl()
   actions.tickClock()
   actions.startClock()
   actions.loadAll()
@@ -298,5 +378,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   actions.stopClock()
   if (refreshTimer) clearInterval(refreshTimer)
+  presence.dispose()
 })
 </script>

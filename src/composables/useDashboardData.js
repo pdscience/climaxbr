@@ -2,6 +2,7 @@ import { computed as computedRef, reactive, ref } from 'vue'
 import { buildScenario } from '../data/simulation.js'
 import { buildBulletin } from '../lib/bulletin.js'
 import { CACHE_PREFIX, DEFAULT_LOCATION, MONITOR_RADIUS_KM } from '../lib/constants.js'
+import { freshnessLabel, highestLevel, suspectWarnings } from '../lib/dataIntegrity.js'
 import {
   dateLabels, operationalReading as operationalReadingFrom, peakInfo,
   riskContext as riskContextFrom, sparkline
@@ -333,6 +334,15 @@ export function useDashboardData(deps = {}) {
     })
   })
 
+  const dataFreshness = computedRef(() => ({
+    weather: freshnessLabel(api.weather.at, now.value),
+    inpe: freshnessLabel(api.inpe.at, now.value),
+    air: freshnessLabel(air.value && air.value.fetchedAt, now.value),
+    anomaly: freshnessLabel(anomaly.value && anomaly.value.fetchedAt, now.value)
+  }))
+  const dataWarnings = computedRef(() => (simulation.value ? [] : suspectWarnings(displayWeather.value)))
+  const highestRiskLevel = computedRef(() => highestLevel(risks.value))
+
   const computed = {
     displayWeather, displayHotspots, current, risks, activeRisk, summary,
     forecastTimeline, downwindDirection, nearestHotspot, bulletin,
@@ -341,7 +351,7 @@ export function useDashboardData(deps = {}) {
     sparkGust, humidityStatus, humidityValueClass, coordinateDms, coordinateDecimal,
     timezoneCityLabel, fireRisk, gaugeCircumference, gaugeOffset, peakRiskLabel,
     peakRiskClass, operationalReading, riskContext,
-    riskHistory, operationalContext
+    riskHistory, operationalContext, dataFreshness, dataWarnings, highestRiskLevel
   }
 
   async function loadWeather() {
@@ -678,8 +688,23 @@ export function useDashboardData(deps = {}) {
     }
   }
 
+  const retryAttempts = { weather: 0, inpe: 0, context: 0 }
+
+  async function retrySource(source) {
+    if (!Object.prototype.hasOwnProperty.call(retryAttempts, source)) return
+    const attempt = Math.min(retryAttempts[source], 3)
+    retryAttempts[source] = attempt + 1
+    const delayMs = Math.min(1000 * 2 ** attempt, 8000)
+    notify('Tentando sincronizar ' + source + ' novamente...', 'info')
+    if (deps.instantRetry) await Promise.resolve()
+    else await new Promise((resolve) => setTimer(resolve, delayMs))
+    if (source === 'weather') return loadWeather()
+    if (source === 'inpe') return loadHotspots()
+    return loadContextSources()
+  }
+
   const actions = {
-    loadWeather, loadHotspots, loadContextSources, loadAll, refreshAll,
+    loadWeather, loadHotspots, loadContextSources, loadAll, refreshAll, retrySource,
     requestAlerts, searchCities, selectCity, applyLocation, toggleManual,
     applyManualCoordinates, toggleSimulation, setActiveRisk, copyActiveBulletin,
     downloadBulletin, notify, tickClock: tick, startClock, stopClock

@@ -69,13 +69,24 @@
             <span class="status-dot" :class="statusDotClass(api.weather.state)"></span>
             <span>Open-Meteo</span>
             <span class="state" :class="api.weather.state">{{ statusLabel(api.weather.state) }}</span>
+            <span v-if="dataFreshness.weather" class="text-amber-200/70">{{ dataFreshness.weather }}</span>
             <span v-if="api.weather.latency" class="text-slate-600">{{ api.weather.latency }} ms</span>
+            <button v-if="api.weather.state === 'error'" type="button" class="btn btn-ghost" @click="emit('retry-source', 'weather')">Tentar novamente</button>
           </div>
           <div class="api-item" title="Focos de calor INPE/BDQueimadas — janela de 48 horas">
             <span class="status-dot" :class="statusDotClass(api.inpe.state)"></span>
             <span>INPE / BDQueimadas</span>
             <span class="state" :class="api.inpe.state">{{ statusLabel(api.inpe.state) }}</span>
+            <span v-if="dataFreshness.inpe" class="text-amber-200/70">{{ dataFreshness.inpe }}</span>
             <span v-if="api.inpe.detail" class="text-slate-600">{{ api.inpe.detail }}</span>
+            <button v-if="api.inpe.state === 'error'" type="button" class="btn btn-ghost" @click="emit('retry-source', 'inpe')">Tentar novamente</button>
+          </div>
+          <div class="api-item" title="Qualidade do ar e arquivo climático de 30 dias">
+            <span class="status-dot" :class="statusDotClass(airState)"></span>
+            <span>Ar / Arquivo</span>
+            <span class="state" :class="airState">{{ statusLabel(airState) }}</span>
+            <span v-if="dataFreshness.air" class="text-amber-200/70">ar {{ dataFreshness.air }}</span>
+            <button v-if="airState === 'error' || anomalyState === 'error'" type="button" class="btn btn-ghost" @click="emit('retry-source', 'context')">Tentar novamente</button>
           </div>
           <div v-if="simulation" class="api-item">
             <span class="status-dot status-sim"></span>
@@ -108,6 +119,9 @@ const props = defineProps({
   weatherLoading: { type: Boolean, default: false },
   inpeLoading: { type: Boolean, default: false },
   api: { type: Object, required: true },
+  dataFreshness: { type: Object, default: () => ({}) },
+  airState: { type: String, default: 'loading' },
+  anomalyState: { type: String, default: 'loading' },
   alertSettings: {
     type: Object,
     default: () => ({ available: false, permission: 'unsupported', denied: false })
@@ -115,7 +129,7 @@ const props = defineProps({
   alertEnabled: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['toggle-simulation', 'refresh', 'request-alerts'])
+const emit = defineEmits(['toggle-simulation', 'refresh', 'request-alerts', 'retry-source'])
 
 const alertsAvailable = computed(() => {
   const settings = props.alertSettings
