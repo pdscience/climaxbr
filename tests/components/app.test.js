@@ -122,6 +122,7 @@ describe('renderização SSR do painel', () => {
     expect(html).toContain('18,4 mm')
     expect(html).toContain('21 dias')
     expect(html).toContain('class="context-value tabular">42,0 µg/m³<')
+    expect(html).toContain('class="context-value tabular">70,0 µg/m³<')
     expect(html).toContain('class="context-value tabular">96<')
     expect(html).toContain('Open-Meteo Archive')
     expect(warnings).toEqual([])
@@ -150,6 +151,17 @@ describe('renderização SSR do painel', () => {
     expect((html.match(/aria-pressed="true"/g) || []).length).toBe(1)
     expect((html.match(/class="sparkline risk-sparkline"/g) || []).length).toBe(7)
     risks.forEach((risk) => expect(html).toContain(String(risk.score)))
+    expect(warnings).toEqual([])
+  })
+
+  it('arredonda o score fracionário exibido no cartão sem alterar o valor do risco', async () => {
+    const fractional = 11.949333333333334
+    const risk = { ...evaluateAll(weather, [], DEFAULT_LOCATION).smoke, score: fractional }
+    const html = await renderToString(createSSRApp(RiskSelector, { risks: [risk], activeRiskId: 'smoke', history: [] }))
+
+    expect(html).toContain('class="tabular risk-option-score">12<')
+    expect(html).not.toContain(String(fractional))
+    expect(risk.score).toBe(fractional)
     expect(warnings).toEqual([])
   })
 
@@ -196,19 +208,19 @@ describe('renderização SSR do painel', () => {
     expect(warnings).toEqual([])
   })
 
-  it('explica na legenda os sete riscos e as cinco métricas de contexto', async () => {
+  it('explica na legenda os sete riscos e as seis métricas de contexto', async () => {
     const html = await renderToString(createSSRApp(App))
     const legend = html.slice(html.indexOf('LEGENDA DOS INDICADORES'))
 
     const items = [
       'Queimadas', 'Alagamento', 'Tempestade', 'Onda de calor',
       'Ventos fortes', 'Seca / FWI', 'Fumaça / Qualidade do ar',
-      'Anomalia térmica', 'Chuva 30 dias', 'Dias secos', 'PM2.5', 'AQI'
+      'Anomalia térmica', 'Chuva 30 dias', 'Dias secos', 'PM2.5', 'PM10', 'AQI'
     ]
     items.forEach((item) => expect(legend).toContain(item))
-    expect((legend.match(/<b>Mede:<\/b>/g) || []).length).toBe(12)
-    expect((legend.match(/<b>Fonte:<\/b>/g) || []).length).toBe(12)
-    expect((legend.match(/<b>Valor alto:<\/b>/g) || []).length).toBe(12)
+    expect((legend.match(/<b>Mede:<\/b>/g) || []).length).toBe(13)
+    expect((legend.match(/<b>Fonte:<\/b>/g) || []).length).toBe(13)
+    expect((legend.match(/<b>Valor alto:<\/b>/g) || []).length).toBe(13)
   })
 
   it('mostra narrativa, critérios com valores e despacho do fenômeno ativo', async () => {

@@ -6,6 +6,7 @@ import { localISOInZone } from '../../src/lib/datetime.js'
 import { ALERT_STATE_KEY } from '../../src/lib/riskAlerts.js'
 import { HISTORY_KEY_PREFIX, saveRiskSnapshot } from '../../src/lib/riskHistory.js'
 import { evaluateAll } from '../../src/lib/risk/registry.js'
+import { fetchClimateAnomaly } from '../../src/services/climateArchive.js'
 
 vi.mock('../../src/lib/risk/registry.js', async (importOriginal) => {
   const actual = await importOriginal()
@@ -416,6 +417,29 @@ describe('useDashboardData — integração de contexto, histórico e alertas', 
     expect(state.anomalyState.value).toBe('error')
     expect(computed.risks.value).toHaveLength(7)
     expect(computed.displayWeather.value.tag).toBe('A')
+  })
+
+  it('mostra -- no contexto quando o arquivo devolve precipitação vazia, sem derrubar o painel', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        daily: {
+          time: ['2026-11-29', '2026-11-30'],
+          temperature_2m_max: [30, 31],
+          precipitation_sum: []
+        }
+      })
+    })))
+    const { state, computed, actions } = setup({ fetchAnomaly: fetchClimateAnomaly })
+
+    await actions.loadAll()
+
+    expect(state.anomalyState.value).toBe('online')
+    expect(computed.operationalContext.value.precip30d).toBe('--')
+    expect(computed.operationalContext.value.dryDays).toBe('--')
+    expect(computed.operationalContext.value.tempAnomaly).toBe('0,5 °C')
+    expect(computed.risks.value).toHaveLength(7)
   })
 
   it('isola falha síncrona das fontes de contexto sem quebrar a telemetria', async () => {

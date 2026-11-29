@@ -213,6 +213,10 @@
                   <dd><b>Mede:</b> concentração de material particulado fino em µg/m³. <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> poluição por fumaça e risco respiratório.</dd>
                 </div>
                 <div class="legend-item">
+                  <dt>PM10</dt>
+                  <dd><b>Mede:</b> concentração de material particulado inalável em µg/m³. <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> poluição por poeira e fumaça grossa, com risco respiratório.</dd>
+                </div>
+                <div class="legend-item">
                   <dt>AQI (EUA)</dt>
                   <dd><b>Mede:</b> índice de qualidade do ar na escala norte-americana. <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> qualidade do ar degradada, com recomendação de reduzir atividades externas.</dd>
                 </div>

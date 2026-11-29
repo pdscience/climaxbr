@@ -41,12 +41,13 @@ export async function fetchClimateAnomaly(lat, lon, date) {
     }
     const temps = validNumbers(daily.temperature_2m_max)
     const rain = validNumbers(daily.precipitation_sum)
+    const hasPrecip = daily.precipitation_sum.length > 0 && rain.length > 0
     const meanTemp = temps.length ? sum(temps) / temps.length : null
     const lastTemp = finiteNumber(daily.temperature_2m_max[daily.temperature_2m_max.length - 1])
     return {
       tempAnomaly: meanTemp === null || !Number.isFinite(lastTemp) ? null : lastTemp - meanTemp,
-      accumulatedPrecip: rain.length ? sum(rain) : null,
-      dryDays: rain.filter((value) => value < 1).length,
+      accumulatedPrecip: hasPrecip ? sum(rain) : null,
+      dryDays: hasPrecip ? rain.filter((value) => value < 1).length : null,
       meanTemp: meanTemp,
       fetchedAt: Date.now()
     }

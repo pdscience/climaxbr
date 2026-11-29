@@ -61,7 +61,7 @@ export function buildDispatch(ctx) {
   lines.push('*** CLIMAXBR / DESPACHO PREVENTIVO ***');
   lines.push('REF: ' + ctx.reference);
   lines.push('MUNICIPIO: ' + String(loc.name).toUpperCase() + (loc.uf ? '/' + loc.uf : '') + ' | RAIO ' + MONITOR_RADIUS_KM + ' KM');
-  lines.push('CLASSIFICACAO: ' + r.meta.label + ' | INDICE ' + r.score + '/100 | 30-30-30: ' + r.extremeCount + '/3');
+  lines.push('CLASSIFICACAO: ' + r.meta.label + ' | INDICE ' + formatNumber(r.score, 0) + '/100 | 30-30-30: ' + r.extremeCount + '/3');
   lines.push('CONDICOES: ' + formatNumber(c.temp, 1) + 'C / UR ' + formatInteger(c.humidity) + '% / VENTO ' + compass16(c.windDir) + ' ' + formatInteger(c.wind) + ' KM/H, RAJADAS ' + formatInteger(c.gust) + ' KM/H');
   lines.push('FOCOS 48H: ' + ctx.hotspots.length + ' NO RAIO. ' + (nearest ? 'MAIS PROXIMO ' + formatDistance(nearest.distanceKm) + ' A ' + nearest.bearingLabel + '.' : 'NENHUM FOCO ATIVO.'));
   lines.push('PLUMA / PROPAGACAO: ' + compass16(downwind) + ' (' + Math.round(downwind) + ' GRAUS)');
@@ -82,7 +82,9 @@ const CRITERIA_LABELS = {
   humidity: 'Umidade relativa',
   uv: 'Índice UV máximo',
   wind: 'Vento sustentado',
-  gustRatio: 'Razão rajada/vento'
+  gustRatio: 'Razão rajada/vento',
+  fwi: 'Índice FWI de risco de incêndio',
+  dry: 'Ressecamento dos combustíveis'
 }
 
 function labelFor(riskId, risk) {
@@ -100,7 +102,7 @@ export function buildGenericDispatch(ctx) {
   lines.push('DESPACHO PREVENTIVO — ' + label)
   lines.push('REF: ' + ctx.reference)
   lines.push('MUNICIPIO: ' + String(loc.name).toUpperCase() + (loc.uf ? '/' + loc.uf : '') + ' | RAIO ' + MONITOR_RADIUS_KM + ' KM')
-  lines.push('FENOMENO: ' + label + ' | CLASSIFICACAO: ' + r.meta.label + ' | INDICE ' + r.score + '/100')
+  lines.push('FENOMENO: ' + label + ' | CLASSIFICACAO: ' + r.meta.label + ' | INDICE ' + formatNumber(r.score, 0) + '/100')
   lines.push('CONDICOES: ' + formatNumber(c.temp, 1) + 'C / UR ' + formatInteger(c.humidity) + '% / VENTO ' + compass16(c.windDir) + ' ' + formatInteger(c.wind) + ' KM/H, RAJADAS ' + formatInteger(c.gust) + ' KM/H')
   if (Array.isArray(r.narrative) && r.narrative.length > 1) lines.push('DIAGNOSTICO: ' + r.narrative[1])
   lines.push('ACAO: ' + (Array.isArray(r.actions) && r.actions[0] ? r.actions[0] : 'MANTER MONITORAMENTO E PRONTIDAO.'))
@@ -140,7 +142,7 @@ function buildFireBulletin(ctx) {
   add('FUSO DE REFERÊNCIA: ' + timezone);
   add('FONTE: ' + (ctx.simulation ? 'CENÁRIO SIMULADO INTERNO' : 'OPEN-METEO + INPE/BDQUEIMADAS'));
   add('');
-  add('CLASSIFICAÇÃO DE RISCO: ' + r.meta.label + ' (ÍNDICE ' + r.score + '/100; ' + r.extremeCount + '/3 CRITÉRIOS 30-30-30)');
+  add('CLASSIFICAÇÃO DE RISCO: ' + r.meta.label + ' (ÍNDICE ' + formatNumber(r.score, 0) + '/100; ' + r.extremeCount + '/3 CRITÉRIOS 30-30-30)');
   add('');
   add('1. SITUAÇÃO METEOROLÓGICA ATUAL');
   add('1.1 Temperatura do ar: ' + formatNumber(c.temp, 1) + ' °C (sensação térmica ' + formatNumber(c.apparent, 1) + ' °C).');
@@ -175,7 +177,7 @@ function buildFireBulletin(ctx) {
   add('3.1 Temperatura ≥ 30 °C: ' + (r.criteria.temp ? 'ATENDIDO' : 'NÃO ATENDIDO') + ' — ' + formatNumber(c.temp, 1) + ' °C.');
   add('3.2 Umidade relativa ≤ 30%: ' + (r.criteria.humidity ? 'ATENDIDO' : 'NÃO ATENDIDO') + ' — ' + formatInteger(c.humidity) + '%.');
   add('3.3 Vento efetivo ≥ 30 km/h: ' + (r.criteria.wind ? 'ATENDIDO' : 'NÃO ATENDIDO') + ' — ' + formatInteger(r.effectiveWind) + ' km/h (maior valor entre vento sustentado e rajada).');
-  add('3.4 Critérios simultâneos: ' + r.extremeCount + '/3. Índice operacional calculado: ' + r.score + '/100. Classificação: ' + r.meta.label + '.');
+  add('3.4 Critérios simultâneos: ' + r.extremeCount + '/3. Índice operacional calculado: ' + formatNumber(r.score, 0) + '/100. Classificação: ' + r.meta.label + '.');
   add('');
   add('4. AÇÕES PREVENTIVAS E DE PRONTIDÃO RECOMENDADAS');
   actionsFor(r.level).forEach(function (action, index) {
@@ -262,7 +264,7 @@ function buildGenericBulletin(ctx) {
   add('FONTE: ' + (ctx.simulation ? 'CENÁRIO SIMULADO INTERNO' : 'OPEN-METEO'))
   add('')
   add('FENÔMENO: ' + label)
-  add('CLASSIFICAÇÃO DE RISCO: ' + r.meta.label + ' (ÍNDICE ' + r.score + '/100)')
+  add('CLASSIFICAÇÃO DE RISCO: ' + r.meta.label + ' (ÍNDICE ' + formatNumber(r.score, 0) + '/100)')
   add('')
   add('1. SITUAÇÃO METEOROLÓGICA ATUAL')
   add('1.1 Temperatura do ar: ' + formatNumber(c.temp, 1) + ' °C (sensação térmica ' + formatNumber(c.apparent, 1) + ' °C).')
@@ -282,7 +284,7 @@ function buildGenericBulletin(ctx) {
   keys.forEach((key, index) => {
     add('3.' + (index + 1) + ' ' + (CRITERIA_LABELS[key] || key) + ': ' + (criteria[key] ? 'ATENDIDO' : 'NÃO ATENDIDO') + '.')
   })
-  add('3.' + (keys.length + 1) + ' Índice operacional calculado: ' + r.score + '/100. Classificação: ' + r.meta.label + '.')
+  add('3.' + (keys.length + 1) + ' Índice operacional calculado: ' + formatNumber(r.score, 0) + '/100. Classificação: ' + r.meta.label + '.')
   add('')
   add('4. AÇÕES PREVENTIVAS E DE PRONTIDÃO RECOMENDADAS')
   const actions = Array.isArray(r.actions) ? r.actions : []

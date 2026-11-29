@@ -104,6 +104,25 @@ describe('fetchClimateAnomaly', () => {
     expect(anomaly.tempAnomaly).toBeNull()
   })
 
+  it('devolve dryDays e accumulatedPrecip nulos quando a precipitação diária está vazia', async () => {
+    mockFetch({ daily: { time: ['2026-11-29', '2026-11-30'], temperature_2m_max: [30, 31], precipitation_sum: [] } })
+
+    const anomaly = await fetchClimateAnomaly(-22.22111, -54.80556, '2026-12-01')
+
+    expect(anomaly.dryDays).toBeNull()
+    expect(anomaly.accumulatedPrecip).toBeNull()
+    expect(anomaly.meanTemp).toBe(30.5)
+  })
+
+  it('devolve dryDays e accumulatedPrecip nulos quando a precipitação traz apenas valores ausentes', async () => {
+    mockFetch({ daily: { time: ['2026-11-29', '2026-11-30'], temperature_2m_max: [30, 31], precipitation_sum: [null, ''] } })
+
+    const anomaly = await fetchClimateAnomaly(-22.22111, -54.80556, '2026-12-01')
+
+    expect(anomaly.dryDays).toBeNull()
+    expect(anomaly.accumulatedPrecip).toBeNull()
+  })
+
   it('rejeita HTTP 500 com mensagem legível', async () => {
     mockFetch({}, false, 500)
 

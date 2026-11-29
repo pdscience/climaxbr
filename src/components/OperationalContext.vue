@@ -33,6 +33,11 @@
         <p class="context-source">Material particulado fino &bull; {{ context.airSource }}</p>
       </article>
       <article class="context-cell">
+        <p class="metric-label">PM10</p>
+        <p class="context-value tabular">{{ context.pm10 }}</p>
+        <p class="context-source">Material particulado inalável &bull; {{ context.airSource }}</p>
+      </article>
+      <article class="context-cell">
         <p class="metric-label">AQI (EUA)</p>
         <p class="context-value tabular">{{ context.usAqi }}</p>
         <p class="context-source">Índice de qualidade do ar &bull; {{ context.airSource }}</p>

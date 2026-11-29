@@ -22,7 +22,7 @@
           <span class="risk-badge"><span class="risk-dot"></span>{{ risk.meta.short }}</span>
         </span>
         <span class="flex items-baseline justify-between gap-2">
-          <span class="tabular risk-option-score">{{ risk.score }}</span>
+          <span class="tabular risk-option-score">{{ formatNumber(risk.score, 0) }}</span>
           <span class="mono text-[8px] uppercase tracking-[.08em] text-slate-600">Índice / 100</span>
         </span>
         <span class="risk-trend">
@@ -43,6 +43,7 @@
 <script setup>
 import { computed } from 'vue'
 import { sparkline } from '../lib/dashboardView.js'
+import { formatNumber } from '../lib/format.js'
 
 const props = defineProps({
   risks: { type: Array, default: () => [] },

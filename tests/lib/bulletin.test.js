@@ -146,6 +146,19 @@ describe('buildBulletin — ramo fire portado do legado', () => {
     expect(result.dispatch.endsWith('*** FIM ***')).toBe(true)
   })
 
+  it('arredonda score fracionário no boletim e no despacho de queimadas sem alterar RiskResult.score', () => {
+    const fractional = 11.949333333333334
+    const risk = { ...fireRisk, score: fractional }
+    const result = buildBulletin(makeCtx({ risk }))
+
+    expect(result.text).toContain('(ÍNDICE 12/100; 3/3 CRITÉRIOS 30-30-30)')
+    expect(result.text).toContain('Índice operacional calculado: 12/100')
+    expect(result.dispatch).toContain('INDICE 12/100')
+    expect(result.text).not.toContain(String(fractional))
+    expect(result.dispatch).not.toContain(String(fractional))
+    expect(risk.score).toBe(fractional)
+  })
+
   it('marca o despacho e o boletim como cenário simulado quando pedido', () => {
     const result = buildBulletin(makeCtx({ simulation: true }))
 
@@ -247,6 +260,30 @@ describe('buildBulletin — ramos genéricos (alagamento, tempestade, calor e ve
     expect(RISK_MODULES.find((module) => module.id === 'wind').label).toBe('Ventos fortes')
     expect(result.dispatch).toContain('Ventos fortes')
     expect(result.text).toContain('FENÔMENO: Ventos fortes')
+  })
+
+  it('arredonda score fracionário no boletim e no despacho genérico sem alterar RiskResult.score', () => {
+    const fractional = 11.949333333333334
+    const risk = { ...evaluateRisk('smoke', weather, [], location), score: fractional }
+    const result = buildBulletin(makeCtx({ risk, riskId: 'smoke' }))
+
+    expect(result.text).toContain('(ÍNDICE 12/100)')
+    expect(result.text).toContain('Índice operacional calculado: 12/100')
+    expect(result.dispatch).toContain('INDICE 12/100')
+    expect(result.text).not.toContain(String(fractional))
+    expect(result.dispatch).not.toContain(String(fractional))
+    expect(risk.score).toBe(fractional)
+  })
+
+  it('rótula em pt-BR os critérios fwi e dry do risco de seca no boletim exportado', () => {
+    const risk = evaluateRisk('drought', weather, [], location)
+    const result = buildBulletin(makeCtx({ risk, riskId: 'drought' }))
+
+    expect(result.text).toContain('Índice FWI')
+    expect(result.text).toContain('Ressecamento dos combustíveis')
+    expect(result.text).not.toMatch(/^3\.\d+ fwi:/m)
+    expect(result.text).not.toMatch(/^3\.\d+ dry:/m)
+    expect(result.text).toContain('Índice operacional calculado: ' + risk.score + '/100')
   })
 })
 
