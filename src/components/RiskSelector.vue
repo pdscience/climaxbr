@@ -25,6 +25,13 @@
           <span class="tabular risk-option-score">{{ risk.score }}</span>
           <span class="mono text-[8px] uppercase tracking-[.08em] text-slate-600">Índice / 100</span>
         </span>
+        <span class="risk-trend">
+          <svg class="sparkline risk-sparkline" viewBox="0 0 160 38" preserveAspectRatio="none" aria-hidden="true">
+            <polygon class="spark-area" :points="trends[risk.id].area" stroke="none"></polygon>
+            <polyline :points="trends[risk.id].points" stroke="currentColor"></polyline>
+          </svg>
+          <span class="mono text-[7px] uppercase tracking-[.08em]">TENDÊNCIA &bull; {{ history.length }} reg.</span>
+        </span>
       </button>
       <div v-if="!risks.length" class="risk-option-loading mono text-[9px] uppercase tracking-[.1em] text-slate-500">
         Aguardando telemetria para avaliar os fenômenos
@@ -34,10 +41,27 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue'
+import { sparkline } from '../lib/dashboardView.js'
+
+const props = defineProps({
   risks: { type: Array, default: () => [] },
-  activeRiskId: { type: String, default: 'fire' }
+  activeRiskId: { type: String, default: 'fire' },
+  history: { type: Array, default: () => [] }
 })
 
 const emit = defineEmits(['select'])
+
+const trends = computed(() => {
+  const result = {}
+  props.risks.forEach((risk) => {
+    const values = []
+    props.history.forEach((entry) => {
+      const score = entry && entry.scores ? entry.scores[risk.id] : null
+      if (typeof score === 'number' && Number.isFinite(score)) values.push(score)
+    })
+    result[risk.id] = sparkline(values)
+  })
+  return result
+})
 </script>

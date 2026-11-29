@@ -6,8 +6,9 @@ import { describe, expect, it } from 'vitest'
 const ROOT = resolve(process.cwd(), 'src/components')
 
 const COMPONENTS = [
-  'AppHeader.vue', 'LocationPanel.vue', 'TelemetryGrid.vue', 'RiskSelector.vue',
-  'RiskAnalysis.vue', 'ForecastTimeline.vue', 'OperationalNotes.vue', 'TacticalMap.vue'
+  'AppHeader.vue', 'LocationPanel.vue', 'TelemetryGrid.vue', 'OperationalContext.vue',
+  'RiskSelector.vue', 'RiskAnalysis.vue', 'ForecastTimeline.vue', 'OperationalNotes.vue',
+  'TacticalMap.vue'
 ]
 
 function loadComponent(name, directory = ROOT) {
@@ -54,7 +55,7 @@ describe('SFCs do painel', () => {
   it('monta as seções na ordem do legado', () => {
     const { source } = loadApp()
     const tags = [
-      'AppHeader', 'LocationPanel', 'TelemetryGrid', 'RiskSelector',
+      'AppHeader', 'LocationPanel', 'TelemetryGrid', 'OperationalContext', 'RiskSelector',
       'TacticalMap', 'RiskAnalysis', 'ForecastTimeline', 'OperationalNotes', 'footer-note'
     ]
     const positions = tags.map((tag) => source.indexOf(tag))
@@ -73,11 +74,17 @@ describe('SFCs do painel', () => {
     expect(source).toMatch(/<TacticalMap[\s\S]*?@toggle-simulation=/)
   })
 
-  it('define as props e emits exigidos do seletor e do parecer', () => {
+  it('define as props e emits exigidos do seletor, do header e do parecer', () => {
     const selector = loadComponent('RiskSelector.vue').script.content
     expect(selector).toContain('risks:')
     expect(selector).toContain('activeRiskId:')
+    expect(selector).toContain('history:')
     expect(selector).toContain("'select'")
+
+    const header = loadComponent('AppHeader.vue').script.content
+    expect(header).toContain('alertSettings:')
+    expect(header).toContain('alertEnabled:')
+    expect(header).toContain("'request-alerts'")
 
     const analysis = loadComponent('RiskAnalysis.vue').script.content
     expect(analysis).toContain('activeRisk:')
@@ -106,5 +113,31 @@ describe('SFCs do painel', () => {
     const css = readFileSync(resolve(process.cwd(), 'src/style.css'), 'utf8')
     expect(css).toMatch(/\.risk-selector\b/)
     expect(css).toMatch(/\.risk-option\b/)
+  })
+
+  it('liga contexto, histórico e alertas nos componentes do painel', () => {
+    const { source } = loadApp()
+    expect(source).toMatch(/<OperationalContext[\s\S]*?:context="operationalContext"/)
+    expect(source).toMatch(/<OperationalContext[\s\S]*?:anomaly="anomaly"/)
+    expect(source).toMatch(/<OperationalContext[\s\S]*?:air-state="airState"/)
+    expect(source).toMatch(/<RiskSelector[\s\S]*?:history="riskHistory"/)
+    expect(source).toMatch(/<AppHeader[\s\S]*?:alert-settings="alertSettings"/)
+    expect(source).toMatch(/<AppHeader[\s\S]*?:alert-enabled="alertEnabled"/)
+    expect(source).toMatch(/<AppHeader[\s\S]*?@request-alerts=/)
+  })
+
+  it('mantém a legenda dentro do footer-note existente', () => {
+    const { source } = loadApp()
+    expect(source).toMatch(/<div class="footer-note[\s\S]*?<details[\s\S]*?LEGENDA DOS INDICADORES/)
+    expect((source.match(/<details/g) || []).length).toBe(1)
+  })
+
+  it('prevê sete colunas responsivas e estilos do contexto e da legenda', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/style.css'), 'utf8')
+    expect(css).toMatch(/\.risk-selector-grid \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/)
+    expect(css).toContain('repeat(7, minmax(0, 1fr))')
+    expect(css).toMatch(/\.operational-context\b/)
+    expect(css).toMatch(/\.risk-sparkline\b/)
+    expect(css).toMatch(/\.legend-details\b/)
   })
 })

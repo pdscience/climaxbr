@@ -49,6 +49,17 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
+            <button
+              v-if="alertsAvailable"
+              type="button"
+              class="btn btn-alerts"
+              :disabled="alertEnabled"
+              :title="alertEnabled ? 'Notificações já ativadas neste navegador' : 'Solicitar permissão de notificações'"
+              @click="emit('request-alerts')"
+            >
+              <svg class="icon icon-sm" aria-hidden="true"><use href="#i-alert"/></svg>
+              <span>{{ alertEnabled ? 'Alertas ativos' : 'Ativar alertas' }}</span>
+            </button>
             <button type="button" class="btn btn-sim" :class="{ 'is-active': simulation }" @click="emit('toggle-simulation')" :aria-pressed="simulation">
               <svg class="icon icon-sm" aria-hidden="true"><use :href="simulation ? '#i-stop' : '#i-flame'"/></svg>
               <span>{{ simulation ? 'Encerrar simulação' : 'Simular cenário crítico' }}</span>
@@ -91,9 +102,10 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { statusDotClass, statusLabel } from '../lib/dashboardView.js'
 
-defineProps({
+const props = defineProps({
   localClock: { type: String, default: '' },
   zuluClock: { type: String, default: '' },
   localDateShort: { type: String, default: '' },
@@ -104,8 +116,18 @@ defineProps({
   simulation: { type: Boolean, default: false },
   weatherLoading: { type: Boolean, default: false },
   inpeLoading: { type: Boolean, default: false },
-  api: { type: Object, required: true }
+  api: { type: Object, required: true },
+  alertSettings: {
+    type: Object,
+    default: () => ({ available: false, permission: 'unsupported', denied: false })
+  },
+  alertEnabled: { type: Boolean, default: false }
 })
 
-const emit = defineEmits(['toggle-simulation', 'refresh'])
+const emit = defineEmits(['toggle-simulation', 'refresh', 'request-alerts'])
+
+const alertsAvailable = computed(() => {
+  const settings = props.alertSettings
+  return Boolean(settings && settings.available && settings.permission !== 'unsupported' && !settings.denied)
+})
 </script>

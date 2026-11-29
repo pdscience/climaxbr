@@ -41,8 +41,11 @@
       :weather-loading="weatherLoading"
       :inpe-loading="inpeLoading"
       :api="api"
+      :alert-settings="alertSettings"
+      :alert-enabled="alertEnabled"
       @toggle-simulation="actions.toggleSimulation"
       @refresh="actions.refreshAll"
+      @request-alerts="actions.requestAlerts"
     />
 
     <main class="mx-auto max-w-[1600px] px-4 py-4 sm:px-6 sm:py-5">
@@ -101,7 +104,15 @@
         :context-line="riskContext"
       />
 
-      <RiskSelector :risks="risks" :active-risk-id="activeRiskId" @select="actions.setActiveRisk" />
+      <OperationalContext
+        :context="operationalContext"
+        :anomaly="anomaly"
+        :air="air"
+        :air-state="airState"
+        :anomaly-state="anomalyState"
+      />
+
+      <RiskSelector :risks="risks" :active-risk-id="activeRiskId" :history="riskHistory" @select="actions.setActiveRisk" />
 
       <div class="mt-4 grid gap-4 xl:grid-cols-12">
         <TacticalMap
@@ -141,9 +152,74 @@
         :reading="operationalReading"
       />
 
-      <div class="footer-note mt-5 flex flex-col gap-2 pb-5 sm:flex-row sm:items-start sm:justify-between">
-        <p class="max-w-3xl"><b>SISTEMA DE APOIO À DECISÃO.</b> Não substitui a avaliação presencial do comandante do incidente, o monitoramento oficial do INPE/BDQueimadas nem os protocolos do Plano de Contingência municipal. Dados sujeitos a latência, resolução espacial e erro de modelo. Em emergência, acione o 193 (CBM) e o 199 (Defesa Civil).</p>
-        <p class="footer-brand shrink-0">CLIMAX<span>BR</span> &bull; MVP v1.0</p>
+      <div class="footer-note mt-5 flex flex-col gap-2 pb-5">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <p class="max-w-3xl"><b>SISTEMA DE APOIO À DECISÃO.</b> Não substitui a avaliação presencial do comandante do incidente, o monitoramento oficial do INPE/BDQueimadas nem os protocolos do Plano de Contingência municipal. Dados sujeitos a latência, resolução espacial e erro de modelo. Em emergência, acione o 193 (CBM) e o 199 (Defesa Civil).</p>
+          <p class="footer-brand shrink-0">CLIMAX<span>BR</span> &bull; MVP v1.0</p>
+        </div>
+        <details class="legend-details">
+          <summary class="legend-summary">LEGENDA DOS INDICADORES</summary>
+          <div class="legend-grid">
+            <div class="legend-group">
+              <h3 class="legend-group-title">Riscos monitorados</h3>
+              <dl class="legend-list">
+                <div class="legend-item">
+                  <dt>Queimadas</dt>
+                  <dd><b>Mede:</b> receptividade do combustível fino pela regra 30-30-30 (temperatura, umidade e vento), com apoio dos focos de calor próximos. <b>Fonte:</b> Open-Meteo e INPE/BDQueimadas (focos em 48 h). <b>Valor alto:</b> ignição fácil e propagação rápida em vegetação seca.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>Alagamento</dt>
+                  <dd><b>Mede:</b> chuva acumulada em 24 h, pico horário e probabilidade de precipitação. <b>Fonte:</b> Open-Meteo (previsão horária). <b>Valor alto:</b> drenagem urbana sobrepujada, com alagamento de vias e áreas baixas.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>Tempestade</dt>
+                  <dd><b>Mede:</b> energia potencial convectiva (CAPE), trovoada e rajada máxima em 24 h. <b>Fonte:</b> Open-Meteo (previsão horária). <b>Valor alto:</b> trovoadas intensas, raios, granizo e queda de árvores.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>Onda de calor</dt>
+                  <dd><b>Mede:</b> temperatura aparente máxima, umidade mínima e índice UV. <b>Fonte:</b> Open-Meteo (previsão horária). <b>Valor alto:</b> risco de desidratação e insolação, sobretudo para idosos e crianças.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>Ventos fortes</dt>
+                  <dd><b>Mede:</b> rajada máxima, vento sustentado e razão entre rajada e vento. <b>Fonte:</b> Open-Meteo (previsão horária). <b>Valor alto:</b> danos estruturais, queda de árvores e aceleração da frente de fogo.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>Seca / FWI</dt>
+                  <dd><b>Mede:</b> Índice de Risco de Incêndio (FWI), calculado com temperatura, umidade, vento e precipitação diária. <b>Fonte:</b> Open-Meteo Archive e previsão diária. <b>Valor alto:</b> combustível muito seco e incêndios de difícil controle.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>Fumaça / Qualidade do ar</dt>
+                  <dd><b>Mede:</b> concentração de PM2.5 e índice de qualidade do ar (AQI). <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> fumaça de queimadas e risco respiratório para a população.</dd>
+                </div>
+              </dl>
+            </div>
+            <div class="legend-group">
+              <h3 class="legend-group-title">Métricas de contexto</h3>
+              <dl class="legend-list">
+                <div class="legend-item">
+                  <dt>Anomalia térmica</dt>
+                  <dd><b>Mede:</b> diferença entre a temperatura máxima do último dia e a média dos 30 dias anteriores. <b>Fonte:</b> Open-Meteo Archive. <b>Valor alto:</b> dia atipicamente quente, com maior estresse térmico e vegetativo.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>Chuva 30 dias</dt>
+                  <dd><b>Mede:</b> precipitação acumulada nos 30 dias anteriores. <b>Fonte:</b> Open-Meteo Archive. <b>Valor alto:</b> solo saturado, com risco de alagamento mesmo após chuva moderada.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>Dias secos</dt>
+                  <dd><b>Mede:</b> quantidade de dias com precipitação inferior a 1 mm em 30 dias. <b>Fonte:</b> Open-Meteo Archive. <b>Valor alto:</b> estiagem prolongada e secagem do combustível vegetal.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>PM2.5</dt>
+                  <dd><b>Mede:</b> concentração de material particulado fino em µg/m³. <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> poluição por fumaça e risco respiratório.</dd>
+                </div>
+                <div class="legend-item">
+                  <dt>AQI (EUA)</dt>
+                  <dd><b>Mede:</b> índice de qualidade do ar na escala norte-americana. <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> qualidade do ar degradada, com recomendação de reduzir atividades externas.</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </details>
       </div>
     </main>
 
@@ -168,6 +244,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import AppHeader from './components/AppHeader.vue'
 import ForecastTimeline from './components/ForecastTimeline.vue'
 import LocationPanel from './components/LocationPanel.vue'
+import OperationalContext from './components/OperationalContext.vue'
 import OperationalNotes from './components/OperationalNotes.vue'
 import RiskAnalysis from './components/RiskAnalysis.vue'
 import RiskSelector from './components/RiskSelector.vue'
@@ -184,12 +261,13 @@ const {
   timezoneCityLabel, max72, sparkTemp, sparkHumidity, sparkGust,
   humidityStatus, humidityValueClass, fireRisk, gaugeCircumference,
   gaugeOffset, peakRiskLabel, peakRiskClass, operationalReading, riskContext,
-  forecastTimeline
+  forecastTimeline, riskHistory, operationalContext
 } = computed
 const {
   api, location, manual, simulation, weatherLoading, inpeLoading, weatherError,
   cityQuery, cityResults, showCityResults, searchLoading, searchError,
-  activeRiskId, activeTab, toast, copyFeedback, lastInpeSync
+  activeRiskId, activeTab, toast, copyFeedback, lastInpeSync,
+  air, anomaly, airState, anomalyState, alertSettings, alertEnabled
 } = state
 
 const monitoringRadius = MONITOR_RADIUS_KM

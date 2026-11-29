@@ -2,6 +2,8 @@ import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App.vue'
+import AppHeader from '../../src/components/AppHeader.vue'
+import OperationalContext from '../../src/components/OperationalContext.vue'
 import RiskAnalysis from '../../src/components/RiskAnalysis.vue'
 import RiskSelector from '../../src/components/RiskSelector.vue'
 import TelemetryGrid from '../../src/components/TelemetryGrid.vue'
@@ -26,6 +28,49 @@ const weather = {
     { time: '2026-11-28T18:00', temp: 38, apparent: 42, humidity: 18, precip: 0, probability: 0, code: 0, wind: 40, gust: 60, windDir: 70, cape: null }
   ],
   daily: []
+}
+
+const formattedContext = {
+  simulated: false,
+  tempAnomaly: '2,3 °C',
+  precip30d: '18,4 mm',
+  dryDays: '21 dias',
+  meanTemp: '27,1 °C',
+  pm25: '42,0 µg/m³',
+  pm10: '70,0 µg/m³',
+  usAqi: '96',
+  airSource: 'Open-Meteo Air Quality',
+  anomalySource: 'Open-Meteo Archive'
+}
+
+const simulatedContext = {
+  simulated: true,
+  tempAnomaly: '--',
+  precip30d: '--',
+  dryDays: '--',
+  meanTemp: '--',
+  pm25: '--',
+  pm10: '--',
+  usAqi: '--',
+  airSource: '--',
+  anomalySource: '--'
+}
+
+const headerProps = {
+  localClock: '12:00:00',
+  zuluClock: '15:00:00',
+  localDateShort: '28 DE NOV',
+  zuluDateShort: '28 DE NOV',
+  localDateLong: 'SEXTA-FEIRA, 28 DE NOV DE 2026',
+  lastSyncLabel: '12:00:00',
+  utcOffsetLabel: 'UTC-04:00',
+  simulation: false,
+  weatherLoading: false,
+  inpeLoading: false,
+  api: {
+    weather: { state: 'online', latency: 10, detail: '', at: null },
+    inpe: { state: 'empty', latency: 12, detail: '', at: null }
+  }
 }
 
 let warnings
@@ -55,16 +100,115 @@ describe('renderização SSR do painel', () => {
     expect(html).toContain('<symbol id="i-flame"')
   })
 
-  it('renderiza sete cartões com rótulo, nível e score de RISK_META', async () => {
+  it('mostra contexto e legenda explicativa', async () => {
+    const html = await renderToString(createSSRApp(App))
+
+    expect(html).toContain('CONTEXTO OPERACIONAL')
+    expect(html).toContain('LEGENDA DOS INDICADORES')
+    expect(html).toContain('FWI')
+    expect(html).toContain('PM2.5')
+    expect(warnings).toEqual([])
+    expect(errors).toEqual([])
+  })
+
+  it('exibe os indicadores do contexto formatado e oculta os valores brutos na simulação', async () => {
+    const air = { pm25: 999, pm10: 999, usAqi: 999, source: 'Open-Meteo Air Quality' }
+    const anomaly = { tempAnomaly: 99, accumulatedPrecip: 99, dryDays: 99, meanTemp: 99 }
+    const html = await renderToString(createSSRApp(OperationalContext, {
+      context: formattedContext, air, anomaly, airState: 'online', anomalyState: 'online'
+    }))
+
+    expect(html).toContain('2,3 °C')
+    expect(html).toContain('18,4 mm')
+    expect(html).toContain('21 dias')
+    expect(html).toContain('class="context-value tabular">42,0 µg/m³<')
+    expect(html).toContain('class="context-value tabular">96<')
+    expect(html).toContain('Open-Meteo Archive')
+    expect(warnings).toEqual([])
+
+    const simulatedHtml = await renderToString(createSSRApp(OperationalContext, {
+      context: simulatedContext, air, anomaly, airState: 'online', anomalyState: 'online'
+    }))
+    expect((simulatedHtml.match(/--/g) || []).length).toBeGreaterThanOrEqual(5)
+    expect(simulatedHtml).not.toContain('999')
+    expect(simulatedHtml).not.toContain('2,3 °C')
+  })
+
+  it('renderiza sete cartões com rótulo, nível, score e tendência', async () => {
     const risks = Object.values(evaluateAll(weather, [], DEFAULT_LOCATION))
-    const html = await renderToString(createSSRApp(RiskSelector, { risks, activeRiskId: 'fire' }))
+    const ids = ['fire', 'flood', 'storm', 'heat', 'wind', 'drought', 'smoke']
+    const scores = ids.reduce((acc, id) => { acc[id] = 42; return acc }, {})
+    const history = [
+      { at: '2026-11-27T12:00:00.000Z', scores },
+      { at: '2026-11-28T12:00:00.000Z', scores }
+    ]
+    const html = await renderToString(createSSRApp(RiskSelector, { risks, activeRiskId: 'fire', history }))
 
     const labels = ['Queimadas', 'Alagamento', 'Tempestade', 'Onda de calor', 'Ventos fortes', 'Seca / FWI', 'Fumaça / Qualidade do ar']
     labels.forEach((label) => expect(html).toContain(label))
     expect((html.match(/class="(?=[^"]*\brisk-option\b)(?=[^"]*\brisk-surface\b)[^"]*"/g) || []).length).toBe(7)
     expect((html.match(/aria-pressed="true"/g) || []).length).toBe(1)
+    expect((html.match(/class="sparkline risk-sparkline"/g) || []).length).toBe(7)
     risks.forEach((risk) => expect(html).toContain(String(risk.score)))
     expect(warnings).toEqual([])
+  })
+
+  it('desenha a tendência de cada cartão a partir dos scores do histórico', async () => {
+    const risks = Object.values(evaluateAll(weather, [], DEFAULT_LOCATION))
+    const history = [
+      { at: '2026-11-27T12:00:00.000Z', scores: { fire: 10 } },
+      { at: '2026-11-28T12:00:00.000Z', scores: { fire: 90 } }
+    ]
+    const html = await renderToString(createSSRApp(RiskSelector, { risks, activeRiskId: 'fire', history }))
+
+    expect((html.match(/class="sparkline risk-sparkline"/g) || []).length).toBe(7)
+    expect(html).toContain('polyline points="4.0,34.0 156.0,4.0"')
+    expect((html.match(/polyline points=""/g) || []).length).toBe(6)
+    expect(html).toContain('TENDÊNCIA')
+    expect(warnings).toEqual([])
+  })
+
+  it('oferece o botão de alertas apenas com a API de notificações disponível', async () => {
+    const supported = await renderToString(createSSRApp(AppHeader, {
+      ...headerProps,
+      alertSettings: { available: true, permission: 'default', denied: false },
+      alertEnabled: false
+    }))
+    expect(supported).toContain('Ativar alertas')
+
+    const granted = await renderToString(createSSRApp(AppHeader, {
+      ...headerProps,
+      alertSettings: { available: true, permission: 'granted', denied: false },
+      alertEnabled: true
+    }))
+    expect(granted).toContain('Alertas ativos')
+
+    const unsupported = await renderToString(createSSRApp(AppHeader, {
+      ...headerProps,
+      alertSettings: { available: false, permission: 'unsupported', denied: false }
+    }))
+    const denied = await renderToString(createSSRApp(AppHeader, {
+      ...headerProps,
+      alertSettings: { available: false, permission: 'denied', denied: true }
+    }))
+    expect(unsupported).not.toContain('Ativar alertas')
+    expect(denied).not.toContain('Ativar alertas')
+    expect(warnings).toEqual([])
+  })
+
+  it('explica na legenda os sete riscos e as cinco métricas de contexto', async () => {
+    const html = await renderToString(createSSRApp(App))
+    const legend = html.slice(html.indexOf('LEGENDA DOS INDICADORES'))
+
+    const items = [
+      'Queimadas', 'Alagamento', 'Tempestade', 'Onda de calor',
+      'Ventos fortes', 'Seca / FWI', 'Fumaça / Qualidade do ar',
+      'Anomalia térmica', 'Chuva 30 dias', 'Dias secos', 'PM2.5', 'AQI'
+    ]
+    items.forEach((item) => expect(legend).toContain(item))
+    expect((legend.match(/<b>Mede:<\/b>/g) || []).length).toBe(12)
+    expect((legend.match(/<b>Fonte:<\/b>/g) || []).length).toBe(12)
+    expect((legend.match(/<b>Valor alto:<\/b>/g) || []).length).toBe(12)
   })
 
   it('mostra narrativa, critérios com valores e despacho do fenômeno ativo', async () => {
