@@ -109,7 +109,9 @@ export function useDashboardData(deps = {}) {
       const raw = storage.getItem(cacheKey())
       if (!raw) return null
       const parsed = JSON.parse(raw)
-      if (!parsed || !parsed.weather || now.value.getTime() - parsed.savedAt > 6 * 3600 * 1000) return null
+      if (!parsed || !parsed.weather) return null
+      const savedAt = parsed.savedAt
+      if (typeof savedAt !== 'number' || !Number.isFinite(savedAt) || now.value.getTime() - savedAt > 6 * 3600 * 1000) return null
       return parsed
     } catch (err) {
       return null
@@ -193,7 +195,6 @@ export function useDashboardData(deps = {}) {
   const riskContext = computedRef(() => riskContextFrom(activeRiskId.value, activeRisk.value, current.value))
 
   const bulletin = computedRef(() => {
-    Math.floor(now.value.getTime() / 60000)
     const localNow = localISOInZone(timezone.value, now.value)
     const zuluNow = now.value.toISOString().slice(0, 16)
     const reference = 'SF-' + localNow.slice(0, 10).replace(/-/g, '') + '-' + localNow.slice(11, 16).replace(':', '')

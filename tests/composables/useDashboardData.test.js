@@ -137,6 +137,27 @@ describe('useDashboardData — carregamento e cache', () => {
     expect(state.api.weather.state).toBe('error')
   })
 
+  it('rejeita cache com savedAt ausente ou não finito', async () => {
+    const entries = [
+      JSON.stringify({ weather: makeWeather('SEM_DATA') }),
+      JSON.stringify({ savedAt: 'invalid', weather: makeWeather('NAO_NUMERICO') }),
+      JSON.stringify({ savedAt: null, weather: makeWeather('NULO') })
+    ]
+
+    for (const entry of entries) {
+      const storage = makeStorage({ [cacheKey()]: entry })
+      const { computed, state, actions } = setup({
+        storage,
+        fetchWeather: vi.fn().mockRejectedValue(new Error('offline'))
+      })
+
+      await actions.loadWeather()
+
+      expect(computed.displayWeather.value).toBeNull()
+      expect(state.api.weather.state).toBe('error')
+    }
+  })
+
   it('usa cache com 1 h e marca o estado como cache', async () => {
     const storage = makeStorage({
       [cacheKey()]: JSON.stringify({ savedAt: FIXED_NOW.getTime() - 1 * HOUR, weather: makeWeather('CACHE') })
@@ -235,7 +256,7 @@ describe('useDashboardData — localização e simulação', () => {
     expect(computed.bulletin.value.text).toContain('CENÁRIO SIMULADO')
   })
 
-  it('troca o fenômeno ativo para alagamento sem texto 30-30-30', () => {
+  it('troca o fenômeno ativo para alagamento sem atribuir a ele o texto de queimadas', () => {
     const { state, computed, actions } = setup()
 
     actions.toggleSimulation()
@@ -244,7 +265,12 @@ describe('useDashboardData — localização e simulação', () => {
     expect(state.activeRiskId.value).toBe('flood')
     expect(computed.activeRisk.value.label).toBe('Alagamento')
     expect(computed.bulletin.value.text).toContain('FENÔMENO: Alagamento')
-    expect(computed.bulletin.value.text).not.toContain('30-30-30')
+    expect(computed.operationalReading.value).toContain(computed.activeRisk.value.narrative[0])
+    expect(computed.operationalReading.value).not.toContain('30-30-30')
+    const fireLines = computed.bulletin.value.text.split('\n').filter((line) => line.includes('30-30-30'))
+    expect(fireLines).toHaveLength(1)
+    expect(fireLines[0]).toMatch(/^1\.6 Janela de pico/)
+    expect(fireLines[0]).toContain('queimadas')
   })
 })
 

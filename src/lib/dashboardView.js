@@ -128,7 +128,7 @@ export function criteriaRows(activeRisk) {
   }))
 }
 
-export function operationalReading(activeRisk, simulation) {
+function fireReading(activeRisk, simulation) {
   if (simulation) {
     return 'Cenário de treinamento com os três critérios 30-30-30 simultâneos: calor extremo, ar seco e vento forte. A cadeia de comando deve simular acionamento, mobilização e comunicação como em um evento real.'
   }
@@ -143,6 +143,26 @@ export function operationalReading(activeRisk, simulation) {
     return 'Condições de atenção presentes. Apesar de não configurar o cenário crítico, a combinação de calor, ar seco e vento exige vigilância e restrição preventiva.'
   }
   return 'Condições dentro da faixa de baixo risco. Manter patrulha preventiva, educação ambiental e monitoramento contínuo.'
+}
+
+function phenomenonReading(activeRisk, simulation) {
+  const label = activeRisk.label || 'Fenômeno ativo'
+  const level = activeRisk.meta && activeRisk.meta.label
+  const narrative = Array.isArray(activeRisk.narrative)
+    ? activeRisk.narrative.filter((line) => typeof line === 'string' && line.trim())
+    : []
+  const detail = narrative.length
+    ? narrative.join(' ')
+    : 'Aguardando telemetria para leitura operacional do cenário.'
+  const reading = (level ? label + ' — ' + level + ': ' : label + ': ') + detail
+  return simulation ? 'Cenário de treinamento — ' + reading : reading
+}
+
+export function operationalReading(activeRisk, simulation) {
+  if (!activeRisk || !activeRisk.id || activeRisk.id === 'fire') {
+    return fireReading(activeRisk, simulation)
+  }
+  return phenomenonReading(activeRisk, simulation)
 }
 
 export function peakInfo(timeline) {

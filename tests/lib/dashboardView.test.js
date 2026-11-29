@@ -9,6 +9,13 @@ import {
   statusDotClass,
   statusLabel
 } from '../../src/lib/dashboardView.js'
+import { evaluateRisk } from '../../src/lib/risk/registry.js'
+
+const DRY_WEATHER = {
+  current: { time: '2026-11-28T12:00', temp: 28, humidity: 60, precip: 0 },
+  hourly: [{ time: '2026-11-28T12:00', precip: 0, probability: 5 }],
+  daily: []
+}
 
 describe('sparkline', () => {
   it('mapeia valores para pontos e área no viewBox 160x38', () => {
@@ -171,6 +178,38 @@ describe('operationalReading', () => {
     expect(operationalReading({ level: 'alto' }, false)).toContain('Dois critérios')
     expect(operationalReading({ level: 'moderado' }, false)).toContain('Condições de atenção')
     expect(operationalReading({ level: 'baixo' }, false)).toContain('Condições dentro da faixa')
+  })
+
+  it('preserva verbatim os textos legados de queimadas', () => {
+    const fire = { id: 'fire', level: 'critico' }
+    expect(operationalReading(fire, false)).toBe(
+      'Os três critérios 30-30-30 estão simultaneamente atendidos. Qualquer ignição tende a evoluir com propagação rápida, spotting e forte geração de fumaça. Prioridade máxima para prevenção, fiscalização e prontidão.'
+    )
+    expect(operationalReading(fire, true)).toBe(
+      'Cenário de treinamento com os três critérios 30-30-30 simultâneos: calor extremo, ar seco e vento forte. A cadeia de comando deve simular acionamento, mobilização e comunicação como em um evento real.'
+    )
+  })
+
+  it('usa o nível e a narrativa de alagamento em vez do texto de queimadas', () => {
+    const flood = evaluateRisk('flood', DRY_WEATHER, [], { name: 'Dourados', uf: 'MS' })
+
+    expect(flood.level).toBe('baixo')
+    const text = operationalReading(flood, false)
+    expect(text).toContain('Alagamento')
+    expect(text).toContain(flood.meta.label)
+    expect(text).toContain(flood.narrative[0])
+    expect(text).not.toContain('30-30-30')
+    expect(text).not.toContain('Qualquer ignição')
+  })
+
+  it('não vaza 30-30-30 na leitura de outro fenômeno com simulação ativa', () => {
+    const flood = evaluateRisk('flood', DRY_WEATHER, [], { name: 'Dourados', uf: 'MS' })
+
+    const text = operationalReading(flood, true)
+    expect(text).toContain('Cenário de treinamento')
+    expect(text).toContain(flood.narrative[0])
+    expect(text).not.toContain('30-30-30')
+    expect(text).not.toContain('Qualquer ignição')
   })
 })
 

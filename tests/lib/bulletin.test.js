@@ -159,14 +159,17 @@ describe('buildBulletin — ramos genéricos (alagamento, tempestade, calor e ve
   const ids = ['flood', 'storm', 'heat', 'wind']
 
   ids.forEach((id) => {
-    it(id + ': inclui seções 1 a 7, narrativa, ações, 193/199 e não menciona 30-30-30', () => {
+    it(id + ': inclui seções 1 a 7, narrativa, ações, 193/199 e rótulo explícito do indicador de queimadas na janela de pico', () => {
       const risk = evaluateRisk(id, weather, [], location)
       const result = buildBulletin(makeCtx({ riskId: id, risk, simulation: true }))
 
       expect(result.text).toContain('CENÁRIO SIMULADO')
       risk.narrative.forEach((line) => expect(result.text).toContain(line))
       expect(result.text).toContain(risk.actions[0])
-      expect(result.text).not.toContain('30-30-30')
+      const fireLines = result.text.split('\n').filter((line) => line.includes('30-30-30'))
+      expect(fireLines).toHaveLength(1)
+      expect(fireLines[0]).toMatch(/^1\.6 Janela de pico/)
+      expect(fireLines[0]).toContain('queimadas')
       expect(result.text).toContain('193')
       expect(result.text).toContain('199')
       expect(result.text.endsWith('--- FIM DO BOLETIM ---')).toBe(true)
@@ -185,6 +188,45 @@ describe('buildBulletin — ramos genéricos (alagamento, tempestade, calor e ve
       expect(result.dispatch).toContain('ATENCAO: CENARIO SIMULADO PARA TREINAMENTO. NAO USAR EM DESPACHO REAL.')
       expect(result.dispatch.endsWith('*** FIM ***')).toBe(true)
     })
+  })
+
+  it('mantém verbatim a linha 1.6 do boletim de queimadas', () => {
+    const ctx = makeCtx({ summary: { ...summary, peakRisk: fireRisk } })
+    const line = buildBulletin(ctx).text.split('\n').find((row) => row.startsWith('1.6 '))
+
+    expect(line).toBe('1.6 Janela de pico: 28/11/2026 15:00, com classificação CRÍTICO / EXTREMO.')
+  })
+
+  it('rotula o pico de queimadas como indicador adicional quando o risco ativo é alagamento baixo', () => {
+    const dryWeather = {
+      current: { time: '2026-11-28T12:00', temp: 28, humidity: 60, precip: 0 },
+      hourly: [{ time: '2026-11-28T12:00', precip: 0, probability: 0 }],
+      daily: []
+    }
+    const flood = evaluateRisk('flood', dryWeather, [], location)
+    expect(flood.level).toBe('baixo')
+    expect(flood.score).toBe(0)
+
+    const ctx = makeCtx({ riskId: 'flood', risk: flood, summary: { ...summary, peakRisk: fireRisk } })
+    const result = buildBulletin(ctx)
+    const line = result.text.split('\n').find((row) => row.startsWith('1.6 '))
+
+    expect(line).toContain('28/11/2026 15:00')
+    expect(line).toContain(fireRisk.meta.label)
+    expect(line).toMatch(/indicador adicional/i)
+    expect(line).toMatch(/queimadas/)
+    expect(line).toContain('30-30-30')
+    expect(result.text).toContain('FENÔMENO: Alagamento')
+    expect(result.text).toContain('CLASSIFICAÇÃO DE RISCO: RISCO BAIXO (ÍNDICE 0/100)')
+    expect(result.text).not.toContain('CLASSIFICAÇÃO DE RISCO: ' + fireRisk.meta.label)
+  })
+
+  it('resolve o rótulo do despacho genérico pelo id do risco quando ctx.riskId falta', () => {
+    const wind = { ...evaluateRisk('wind', weather, [], location) }
+    delete wind.label
+    const result = buildBulletin(makeCtx({ riskId: undefined, risk: wind }))
+
+    expect(result.dispatch).toContain('Ventos fortes')
   })
 
   it('omite o aviso de simulação fora do cenário sintético', () => {

@@ -94,7 +94,7 @@ export function buildGenericDispatch(ctx) {
   const c = ctx.current
   const r = ctx.risk
   const loc = ctx.location || {}
-  const label = labelFor(ctx.riskId, r)
+  const label = labelFor(ctx.riskId || (r && r.id), r)
   const lines = []
   lines.push('*** SENTINELA-FOGO ***')
   lines.push('DESPACHO PREVENTIVO — ' + label)
@@ -270,7 +270,7 @@ function buildGenericBulletin(ctx) {
   add('1.3 Vento: ' + formatInteger(c.wind) + ' km/h de ' + compass16(c.windDir) + ' (' + Math.round(c.windDir) + '°), com rajadas de ' + formatInteger(c.gust) + ' km/h.')
   add('1.4 Cobertura de nuvens: ' + formatInteger(c.cloud) + '%. Condição: ' + c.description + '.')
   add('1.5 Tendência de 72 h: máxima de ' + formatNumber(summary.maxTemp, 1) + ' °C; mínima de umidade relativa de ' + formatInteger(summary.minHumidity) + '%; rajada máxima de ' + formatInteger(summary.maxGust) + ' km/h.')
-  add('1.6 Janela de pico: ' + (summary.peakTime ? formatEmission(summary.peakTime) : '--') + ', com classificação ' + (summary.peakRisk ? summary.peakRisk.meta.label : '--') + '.')
+  add('1.6 Janela de pico (indicador adicional de queimadas, regra 30-30-30): ' + (summary.peakTime ? formatEmission(summary.peakTime) : '--') + ', com classificação de queimadas ' + (summary.peakRisk ? summary.peakRisk.meta.label : '--') + '.')
   add('')
   add('2. DIAGNÓSTICO E COMPORTAMENTO PREVISTO')
   if (Array.isArray(r.narrative)) r.narrative.forEach((line) => add(line))
