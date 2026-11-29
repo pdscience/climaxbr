@@ -1,37 +1,15 @@
 import { evaluateFire } from './fire.js'
-
-function stubEvaluate(id, label) {
-  return (weather, hotspots, location) => {
-    const result = evaluateFire(weather, hotspots, location)
-    return {
-      id,
-      label,
-      level: result.level,
-      score: result.score,
-      meta: result.meta,
-      criteria: result.criteria,
-      inputs: result.inputs,
-      narrative: [
-        'Monitoramento de ' + label.toLowerCase() + ' em andamento para o cenário informado.',
-        'Avaliação provisória: índice ' + result.score + '/100, classificado como ' + result.meta.label + '.'
-      ],
-      peak: result.peak,
-      actions: [
-        'Manter vigilância contínua e acompanhar as atualizações meteorológicas.',
-        'Verificar canais de comunicação com a COMPDEC e as equipes operacionais.',
-        'Reavaliar a classificação na próxima sincronização de dados.',
-        'Registrar as ações realizadas no livro de ocorrência da Sala de Situação.'
-      ]
-    }
-  }
-}
+import { evaluateFlood } from './flood.js'
+import { evaluateStorm } from './storm.js'
+import { evaluateHeat } from './heat.js'
+import { evaluateWind } from './wind.js'
 
 export const RISK_MODULES = [
   { id: 'fire', label: 'Queimadas', evaluate: evaluateFire },
-  { id: 'flood', label: 'Alagamento', evaluate: stubEvaluate('flood', 'Alagamento') },
-  { id: 'storm', label: 'Tempestade', evaluate: stubEvaluate('storm', 'Tempestade') },
-  { id: 'heat', label: 'Onda de calor', evaluate: stubEvaluate('heat', 'Onda de calor') },
-  { id: 'wind', label: 'Ventos fortes', evaluate: stubEvaluate('wind', 'Ventos fortes') }
+  { id: 'flood', label: 'Alagamento', evaluate: evaluateFlood },
+  { id: 'storm', label: 'Tempestade', evaluate: evaluateStorm },
+  { id: 'heat', label: 'Onda de calor', evaluate: evaluateHeat },
+  { id: 'wind', label: 'Ventos fortes', evaluate: evaluateWind }
 ]
 
 export function evaluateRisk(id, weather, hotspots, location) {
