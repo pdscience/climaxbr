@@ -25,7 +25,7 @@ export async function fetchClimateAnomaly(lat, lon, date) {
     const params = new URLSearchParams({
       latitude: String(lat),
       longitude: String(lon),
-      start_date: shiftDate(date, -29),
+      start_date: shiftDate(date, -30),
       end_date: shiftDate(date, -1),
       daily: 'temperature_2m_max,precipitation_sum',
       timezone: 'auto'

@@ -54,21 +54,25 @@ describe('fetchClimateAnomaly', () => {
     })
   })
 
-  it('monta URL da Archive API com janela de 30 dias terminando ontem', async () => {
+  it('monta URL da Archive API com 30 datas inclusivas, de date-30 a date-1', async () => {
     const fetchMock = mockFetch(archivePayload)
 
-    await fetchClimateAnomaly(-22.22111, -54.80556, '2026-11-30')
+    await fetchClimateAnomaly(-22.22111, -54.80556, '2026-12-01')
 
     const url = new URL(fetchMock.mock.calls[0][0])
     expect(url.origin + url.pathname).toBe('https://archive-api.open-meteo.com/v1/archive')
-    expect(Object.fromEntries(url.searchParams)).toEqual({
+    const params = Object.fromEntries(url.searchParams)
+    expect(params).toEqual({
       latitude: '-22.22111',
       longitude: '-54.80556',
       start_date: '2026-11-01',
-      end_date: '2026-11-29',
+      end_date: '2026-11-30',
       daily: 'temperature_2m_max,precipitation_sum',
       timezone: 'auto'
     })
+    expect(archivePayload.daily.time).toHaveLength(30)
+    expect(archivePayload.daily.time[0]).toBe(params.start_date)
+    expect(archivePayload.daily.time[29]).toBe(params.end_date)
   })
 
   it('preserva nulos quando a API omite valores diários', async () => {
