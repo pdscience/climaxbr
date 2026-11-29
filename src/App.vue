@@ -149,7 +149,7 @@
 
     <footer class="border-t border-slate-800/70 bg-slate-950/60">
       <div class="mx-auto flex max-w-[1600px] flex-col gap-2 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <p class="mono text-[8px] uppercase tracking-[.09em] text-slate-600">Fontes: Open-Meteo &bull; INPE/BDQueimadas &bull; OpenStreetMap/CARTO &bull; Leaflet</p>
+        <p class="mono text-[8px] uppercase tracking-[.09em] text-slate-600">Fontes: Open-Meteo &bull; INPE/BDQueimadas &bull; Esri / OpenStreetMap &bull; Leaflet</p>
         <p class="mono text-[8px] uppercase tracking-[.09em] text-slate-600">Uso operacional &bull; Defesa Civil / Corpo de Bombeiros Militar</p>
       </div>
     </footer>

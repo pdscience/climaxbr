@@ -14,7 +14,7 @@
       <div class="mt-4 flex items-end justify-between gap-3">
         <div>
           <div class="metric-value tabular">{{ formatNumber(current.temp, 1) }}<span class="metric-unit">°C</span></div>
-          <p class="metric-sub">Sensação <b>{{ formatNumber(current.apparent, 1) }} °C</b> &bull; Máx. 72h <b>{{ formatNumber(max72.maxTemp, 1) }} °C</b></p>
+          <p class="metric-sub">Sensação <b class="metric-normal">{{ formatNumber(current.apparent, 1) }} °C</b> &bull; Máx. 72h <b class="metric-max">{{ formatNumber(max72.maxTemp, 1) }} °C</b></p>
         </div>
         <div class="text-right">
           <span class="metric-chip" :class="current.temp >= 35 ? 'danger' : (current.temp >= 30 ? 'warn' : '')">{{ current.temp >= 35 ? 'Calor extremo' : (current.temp >= 30 ? 'Calor intenso' : 'Atenção térmica') }}</span>
@@ -48,7 +48,7 @@
       <div class="mt-4 flex items-end justify-between gap-3">
         <div>
           <div class="metric-value tabular" :class="humidityValueClass">{{ formatInteger(current.humidity) }}<span class="metric-unit">%</span></div>
-          <p class="metric-sub">Mín. 72h <b>{{ formatInteger(max72.minHumidity) }} %</b> &bull; Precip. <b>{{ formatNumber(current.precip, 1) }} mm</b></p>
+          <p class="metric-sub">Mín. 72h <b class="metric-min">{{ formatInteger(max72.minHumidity) }} %</b> &bull; Precip. <b class="metric-normal">{{ formatNumber(current.precip, 1) }} mm</b></p>
         </div>
         <div class="text-right">
           <span class="metric-chip" :class="current.humidity < 30 ? 'danger' : (current.humidity <= 45 ? 'warn' : '')">{{ current.humidity < 30 ? 'Déficit crítico' : (current.humidity <= 45 ? 'Ar seco' : 'Dentro da faixa') }}</span>
@@ -82,7 +82,7 @@
       <div class="mt-3 flex items-center justify-between gap-3">
         <div>
           <div class="wind-gust tabular">{{ formatInteger(current.gust) }} <small>km/h rajada</small></div>
-          <p class="metric-sub">Sustentado <b>{{ formatNumber(current.wind, 1) }} km/h</b></p>
+          <p class="metric-sub">Sustentado <b class="metric-normal">{{ formatNumber(current.wind, 1) }} km/h</b></p>
           <p class="metric-sub text-amber-300/80">De {{ cardinal(current.windDir) }} ({{ Math.round(current.windDir) }}°) &bull; pluma para <b>{{ cardinal(downwindDirection) }} ({{ Math.round(downwindDirection) }}°)</b></p>
         </div>
         <div class="wind-dial" aria-hidden="true">
@@ -101,7 +101,7 @@
         </svg>
         <div class="mt-1 flex items-center justify-between mono text-[7px] uppercase tracking-[.08em] text-slate-600">
           <span>Rajada máx. 72h</span>
-          <span class="text-slate-400">{{ formatInteger(max72.maxGust) }} km/h</span>
+          <span class="text-slate-400"><b class="metric-max">{{ formatInteger(max72.maxGust) }}</b> km/h</span>
         </div>
       </div>
     </article>
@@ -120,8 +120,8 @@
       <div class="mt-3 flex items-center justify-between gap-3">
         <div>
           <div class="font-display text-[26px] font-extrabold leading-none text-slate-100">{{ fireRisk.meta.short }}</div>
-          <p class="metric-sub">Critérios 30-30-30 <b>{{ fireRisk.extremeCount }}/3</b></p>
-          <p class="metric-sub">Vento efetivo <b>{{ formatInteger(fireRisk.effectiveWind) }} km/h</b> (maior valor entre sustentado e rajada)</p>
+          <p class="metric-sub">Critérios 30-30-30 <b class="metric-normal">{{ fireRisk.extremeCount }}/3</b></p>
+          <p class="metric-sub">Vento efetivo <b class="metric-normal">{{ formatInteger(fireRisk.effectiveWind) }} km/h</b> (maior valor entre sustentado e rajada)</p>
           <p class="metric-sub text-amber-200/80">Contexto {{ activeRisk ? activeRisk.label : 'monitoramento' }}: {{ contextLine }}</p>
         </div>
         <div class="risk-gauge">

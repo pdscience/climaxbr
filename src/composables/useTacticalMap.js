@@ -27,10 +27,12 @@ export function useTacticalMap({ mapEl, location, weather, hotspots, downwindDir
         worldCopyJump: true
       }).setView([location.value.lat, location.value.lon], 9)
       map.attributionControl.setPrefix(false)
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap &copy; CARTO'
+        attribution: '&copy; Esri, HERE, Garmin, OpenStreetMap contributors'
+      }).addTo(map)
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19
       }).addTo(map)
       L.control.zoom({ position: 'bottomright' }).addTo(map)
       L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map)
