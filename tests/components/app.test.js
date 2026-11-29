@@ -4,8 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/App.vue'
 import RiskAnalysis from '../../src/components/RiskAnalysis.vue'
 import RiskSelector from '../../src/components/RiskSelector.vue'
+import TelemetryGrid from '../../src/components/TelemetryGrid.vue'
 import { DEFAULT_LOCATION } from '../../src/lib/constants.js'
 import { buildDispatch } from '../../src/lib/bulletin.js'
+import { sparkline } from '../../src/lib/dashboardView.js'
+import { buildWindowSummary, getUpcomingHours } from '../../src/lib/forecast.js'
+import { evaluateFire } from '../../src/lib/risk/fire.js'
 import { evaluateAll } from '../../src/lib/risk/registry.js'
 
 vi.mock('leaflet', () => ({}))
@@ -83,6 +87,37 @@ describe('renderização SSR do painel', () => {
     expect(html).toContain('V ≥ 30 km/h: <b>67 km/h</b>')
     expect(html).toContain('41,0 °C, umidade relativa de 12%')
     expect(html).toContain('*** SENTINELA-FOGO / DESPACHO PREVENTIVO ***')
+    expect(warnings).toEqual([])
+  })
+
+  it('renderiza os máximos de 72 h quando a telemetria está carregada', async () => {
+    const risks = evaluateAll(weather, [], DEFAULT_LOCATION)
+    const fireRisk = risks.fire
+    const hours24 = getUpcomingHours(weather, 24)
+    const summary = buildWindowSummary(weather, evaluateFire)
+    const html = await renderToString(createSSRApp(TelemetryGrid, {
+      current: weather.current,
+      downwindDirection: 244,
+      max72: summary,
+      sparkTemp: sparkline(hours24.map((hour) => hour.temp)),
+      sparkHumidity: sparkline(hours24.map((hour) => hour.humidity)),
+      sparkGust: sparkline(hours24.map((hour) => hour.gust)),
+      humidityStatus: 'CRÍTICO',
+      humidityValueClass: 'value-danger',
+      fireRisk,
+      gaugeCircumference: 2 * Math.PI * 33,
+      gaugeOffset: 2 * Math.PI * 33 * (1 - fireRisk.score / 100),
+      activeRisk: fireRisk,
+      contextLine: 'Sensação térmica de 46,0 °C e vento efetivo de 67 km/h.'
+    }))
+
+    expect(summary.maxTemp).toBe(41)
+    expect(summary.maxGust).toBe(67)
+    expect(html).toContain('Máx. 72h <b>41,0 °C</b>')
+    expect(html).toContain('Rajada máx. 72h')
+    expect(html).toContain('<span class="text-slate-400">67 km/h</span>')
+    expect(html).not.toContain('Máx. 72h <b>-- °C</b>')
+    expect(html).not.toContain('<span class="text-slate-400">-- km/h</span>')
     expect(warnings).toEqual([])
   })
 })

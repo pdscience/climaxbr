@@ -14,7 +14,7 @@
       <div class="mt-4 flex items-end justify-between gap-3">
         <div>
           <div class="metric-value tabular">{{ formatNumber(current.temp, 1) }}<span class="metric-unit">°C</span></div>
-          <p class="metric-sub">Sensação <b>{{ formatNumber(current.apparent, 1) }} °C</b> &bull; Máx. 72h <b>{{ formatNumber(max72.temp, 1) }} °C</b></p>
+          <p class="metric-sub">Sensação <b>{{ formatNumber(current.apparent, 1) }} °C</b> &bull; Máx. 72h <b>{{ formatNumber(max72.maxTemp, 1) }} °C</b></p>
         </div>
         <div class="text-right">
           <span class="metric-chip" :class="current.temp >= 35 ? 'danger' : (current.temp >= 30 ? 'warn' : '')">{{ current.temp >= 35 ? 'Calor extremo' : (current.temp >= 30 ? 'Calor intenso' : 'Atenção térmica') }}</span>
@@ -101,7 +101,7 @@
         </svg>
         <div class="mt-1 flex items-center justify-between mono text-[7px] uppercase tracking-[.08em] text-slate-600">
           <span>Rajada máx. 72h</span>
-          <span class="text-slate-400">{{ formatInteger(max72.gust) }} km/h</span>
+          <span class="text-slate-400">{{ formatInteger(max72.maxGust) }} km/h</span>
         </div>
       </div>
     </article>
