@@ -86,6 +86,24 @@ describe('fetchClimateAnomaly', () => {
     expect(anomaly.meanTemp).toBe(30)
   })
 
+  it('devolve anomalia nula quando a última máxima não é numérica', async () => {
+    mockFetch({ daily: { time: ['2026-11-29', '2026-11-30', '2026-12-01'], temperature_2m_max: [30, 28, 'abc'], precipitation_sum: [0, 1, 0] } })
+
+    const anomaly = await fetchClimateAnomaly(-22.22111, -54.80556, '2026-12-02')
+
+    expect(anomaly.meanTemp).toBe(29)
+    expect(anomaly.tempAnomaly).toBeNull()
+  })
+
+  it('devolve anomalia nula quando a última máxima é string vazia', async () => {
+    mockFetch({ daily: { time: ['2026-11-29', '2026-11-30', '2026-12-01'], temperature_2m_max: [30, 28, ''], precipitation_sum: [0, 1, 0] } })
+
+    const anomaly = await fetchClimateAnomaly(-22.22111, -54.80556, '2026-12-02')
+
+    expect(anomaly.meanTemp).toBe(29)
+    expect(anomaly.tempAnomaly).toBeNull()
+  })
+
   it('rejeita HTTP 500 com mensagem legível', async () => {
     mockFetch({}, false, 500)
 

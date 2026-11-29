@@ -1,4 +1,3 @@
-import { numeric } from '../lib/format.js'
 import { fetchJSON } from './http.js'
 
 const CLIMATE_ARCHIVE_URL = 'https://archive-api.open-meteo.com/v1/archive'
@@ -10,10 +9,15 @@ function shiftDate(iso, days) {
   return date.toISOString().slice(0, 10)
 }
 
+function finiteNumber(value) {
+  if (value === undefined || value === null) return null
+  if (typeof value === 'string' && value.trim() === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
 function validNumbers(values) {
-  return values
-    .map((value) => numeric(value === undefined || value === null ? undefined : value, null))
-    .filter((value) => value !== null)
+  return values.map(finiteNumber).filter((value) => value !== null)
 }
 
 function sum(values) {
@@ -38,9 +42,9 @@ export async function fetchClimateAnomaly(lat, lon, date) {
     const temps = validNumbers(daily.temperature_2m_max)
     const rain = validNumbers(daily.precipitation_sum)
     const meanTemp = temps.length ? sum(temps) / temps.length : null
-    const lastTemp = daily.temperature_2m_max[daily.temperature_2m_max.length - 1]
+    const lastTemp = finiteNumber(daily.temperature_2m_max[daily.temperature_2m_max.length - 1])
     return {
-      tempAnomaly: meanTemp === null || lastTemp === undefined || lastTemp === null ? null : numeric(lastTemp, null) - meanTemp,
+      tempAnomaly: meanTemp === null || !Number.isFinite(lastTemp) ? null : lastTemp - meanTemp,
       accumulatedPrecip: rain.length ? sum(rain) : null,
       dryDays: rain.filter((value) => value < 1).length,
       meanTemp: meanTemp,
