@@ -55,13 +55,13 @@ describe('renderização SSR do painel', () => {
     expect(html).toContain('<symbol id="i-flame"')
   })
 
-  it('renderiza cinco cartões com rótulo, nível e score de RISK_META', async () => {
+  it('renderiza sete cartões com rótulo, nível e score de RISK_META', async () => {
     const risks = Object.values(evaluateAll(weather, [], DEFAULT_LOCATION))
     const html = await renderToString(createSSRApp(RiskSelector, { risks, activeRiskId: 'fire' }))
 
-    const labels = ['Queimadas', 'Alagamento', 'Tempestade', 'Onda de calor', 'Ventos fortes']
+    const labels = ['Queimadas', 'Alagamento', 'Tempestade', 'Onda de calor', 'Ventos fortes', 'Seca / FWI', 'Fumaça / Qualidade do ar']
     labels.forEach((label) => expect(html).toContain(label))
-    expect((html.match(/class="(?=[^"]*\brisk-option\b)(?=[^"]*\brisk-surface\b)[^"]*"/g) || []).length).toBe(5)
+    expect((html.match(/class="(?=[^"]*\brisk-option\b)(?=[^"]*\brisk-surface\b)[^"]*"/g) || []).length).toBe(7)
     expect((html.match(/aria-pressed="true"/g) || []).length).toBe(1)
     risks.forEach((risk) => expect(html).toContain(String(risk.score)))
     expect(warnings).toEqual([])

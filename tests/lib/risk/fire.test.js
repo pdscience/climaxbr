@@ -129,9 +129,9 @@ describe('evaluateFire — regra 30-30-30 portada do legado', () => {
 
 describe('registry do motor de risco', () => {
   const weather = weatherWith(41, 12, 43, 67)
-  const ids = ['fire', 'flood', 'storm', 'heat', 'wind']
+  const ids = ['fire', 'flood', 'storm', 'heat', 'wind', 'drought', 'smoke']
 
-  it('registra os cinco fenômenos com rótulos em pt-BR', () => {
+  it('registra os sete fenômenos com rótulos em pt-BR', () => {
     expect(RISK_MODULES.map((module) => module.id)).toEqual(ids)
     RISK_MODULES.forEach((module) => {
       expect(typeof module.label).toBe('string')

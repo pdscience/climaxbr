@@ -175,9 +175,10 @@ describe('módulos de risco para novos incidentes', () => {
     expect(evaluate('wind', windCritico)).toEqual(wind.evaluateWind(windCritico, [], location))
   })
 
-  it('mantém os cinco módulos na ordem fire, flood, storm, heat, wind', () => {
-    expect(RISK_MODULES.map((module) => module.id)).toEqual(['fire', 'flood', 'storm', 'heat', 'wind'])
-    expect(Object.keys(evaluateAll(floodCritico, [], location))).toEqual(['fire', 'flood', 'storm', 'heat', 'wind'])
+  it('mantém os sete módulos na ordem fire, flood, storm, heat, wind, drought, smoke', () => {
+    const ids = ['fire', 'flood', 'storm', 'heat', 'wind', 'drought', 'smoke']
+    expect(RISK_MODULES.map((module) => module.id)).toEqual(ids)
+    expect(Object.keys(evaluateAll(floodCritico, [], location))).toEqual(ids)
   })
 
   it.each([
