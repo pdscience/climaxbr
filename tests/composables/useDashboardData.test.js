@@ -1,8 +1,24 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useDashboardData } from '../../src/composables/useDashboardData.js'
 import { buildScenario } from '../../src/data/simulation.js'
 import { CACHE_PREFIX, DEFAULT_LOCATION } from '../../src/lib/constants.js'
 import { localISOInZone } from '../../src/lib/datetime.js'
+import { ALERT_STATE_KEY } from '../../src/lib/riskAlerts.js'
+import { HISTORY_KEY_PREFIX, saveRiskSnapshot } from '../../src/lib/riskHistory.js'
+import { evaluateAll } from '../../src/lib/risk/registry.js'
+
+vi.mock('../../src/lib/risk/registry.js', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, evaluateAll: vi.fn(actual.evaluateAll) }
+})
+
+beforeEach(() => {
+  vi.mocked(evaluateAll).mockClear()
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 const FIXED_NOW = new Date('2026-11-28T15:00:00Z')
 const HOUR = 3600 * 1000
@@ -71,11 +87,31 @@ function cacheKey() {
   return CACHE_PREFIX + Number(DEFAULT_LOCATION.lat).toFixed(3) + ':' + Number(DEFAULT_LOCATION.lon).toFixed(3)
 }
 
+function historyKey(location = DEFAULT_LOCATION) {
+  return HISTORY_KEY_PREFIX + Number(location.lat).toFixed(3) + ':' + Number(location.lon).toFixed(3)
+}
+
+function makeAir() {
+  return {
+    time: '2026-11-28T15:00', pm25: 42.5, pm10: 60, usAqi: 118,
+    source: 'Open-Meteo Air Quality', fetchedAt: FIXED_NOW.getTime()
+  }
+}
+
+function makeAnomaly() {
+  return {
+    tempAnomaly: 3.2, accumulatedPrecip: 12.4, dryDays: 21, meanTemp: 26.1,
+    fetchedAt: FIXED_NOW.getTime()
+  }
+}
+
 function setup(overrides = {}) {
   const deps = {
     fetchWeather: vi.fn().mockResolvedValue(makeWeather()),
     fetchHotspots: vi.fn().mockResolvedValue(makeInpe()),
     fetchCities: vi.fn().mockResolvedValue([]),
+    fetchAir: vi.fn().mockResolvedValue(makeAir()),
+    fetchAnomaly: vi.fn().mockResolvedValue(makeAnomaly()),
     storage: makeStorage(),
     clock: makeClock(),
     ...overrides
@@ -341,5 +377,186 @@ describe('useDashboardData — computados de apresentação', () => {
     expect(computed.peakRiskClass.value).toBe('red')
     actions.setActiveRisk('flood')
     expect(computed.riskContext.value).toContain('mm em 24 h')
+  })
+})
+
+describe('useDashboardData — integração de contexto, histórico e alertas', () => {
+  it('carrega clima, focos, ar e arquivo climático em uma única sincronização', async () => {
+    const { deps, actions } = setup()
+
+    await actions.loadAll()
+
+    expect(deps.fetchWeather).toHaveBeenCalledTimes(1)
+    expect(deps.fetchHotspots).toHaveBeenCalledTimes(1)
+    expect(deps.fetchAir).toHaveBeenCalledWith(DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lon)
+    expect(deps.fetchAnomaly).toHaveBeenCalledWith(DEFAULT_LOCATION.lat, DEFAULT_LOCATION.lon, '2026-11-28')
+  })
+
+  it('mantém air nulo e a telemetria intacta quando a consulta de ar falha', async () => {
+    const { state, computed, actions } = setup({
+      fetchAir: vi.fn().mockRejectedValue(new Error('ar offline'))
+    })
+
+    await expect(actions.loadAll()).resolves.toBeUndefined()
+
+    expect(state.air.value).toBeNull()
+    expect(state.airState.value).toBe('error')
+    expect(computed.displayWeather.value.tag).toBe('A')
+    expect(state.weatherError.value).toBe('')
+  })
+
+  it('mantém anomaly nula e o painel funcional quando o arquivo climático falha', async () => {
+    const { state, computed, actions } = setup({
+      fetchAnomaly: vi.fn().mockRejectedValue(new Error('arquivo offline'))
+    })
+
+    await actions.loadAll()
+
+    expect(state.anomaly.value).toBeNull()
+    expect(state.anomalyState.value).toBe('error')
+    expect(computed.risks.value).toHaveLength(7)
+    expect(computed.displayWeather.value.tag).toBe('A')
+  })
+
+  it('isola falha síncrona das fontes de contexto sem quebrar a telemetria', async () => {
+    const { state, computed, actions } = setup({
+      fetchAir: vi.fn(() => { throw new Error('ar quebrou') }),
+      fetchAnomaly: vi.fn(() => { throw new Error('arquivo quebrou') })
+    })
+
+    await expect(actions.loadAll()).resolves.toBeUndefined()
+
+    expect(state.air.value).toBeNull()
+    expect(state.anomaly.value).toBeNull()
+    expect(computed.displayWeather.value.tag).toBe('A')
+  })
+
+  it('computa sete riscos e entrega ar e anomalia como contexto do evaluateAll', async () => {
+    const { state, computed, actions } = setup()
+
+    await actions.loadAll()
+    const result = computed.risks.value
+
+    expect(result.map((risk) => risk.id)).toEqual([
+      'fire', 'flood', 'storm', 'heat', 'wind', 'drought', 'smoke'
+    ])
+    expect(evaluateAll).toHaveBeenCalledWith(
+      state.liveWeather.value, state.liveHotspots.value, state.location.value,
+      { air: state.air.value, anomaly: state.anomaly.value }
+    )
+  })
+
+  it('grava snapshot somente com leitura válida de clima e fora da simulação, preservando outra coordenada', async () => {
+    const other = { lat: -20.5, lon: -54.6 }
+    const otherEntries = [{ at: FIXED_NOW.toISOString(), scores: { fire: 10 } }]
+    const storage = makeStorage({ [historyKey(other)]: JSON.stringify(otherEntries) })
+    const saveSnapshot = vi.fn((location, risks, at, target) => saveRiskSnapshot(location, risks, at, target))
+    const { actions } = setup({ storage, saveSnapshot })
+
+    expect(saveSnapshot).not.toHaveBeenCalled()
+    await actions.loadAll()
+
+    expect(saveSnapshot).toHaveBeenCalledTimes(1)
+    expect(storage.map.has(historyKey())).toBe(true)
+    expect(JSON.parse(storage.map.get(historyKey(other)))).toEqual(otherEntries)
+  })
+
+  it('não grava histórico quando a leitura de clima falha', async () => {
+    const saveSnapshot = vi.fn()
+    const { state, actions } = setup({
+      saveSnapshot,
+      fetchWeather: vi.fn().mockRejectedValue(new Error('offline'))
+    })
+
+    const pending = actions.loadAll()
+    expect(pending).toBeInstanceOf(Promise)
+    await pending
+
+    expect(state.api.weather.state).toBe('error')
+    expect(saveSnapshot).not.toHaveBeenCalled()
+  })
+
+  it('expõe o histórico da coordenada atual sem misturar outras coordenadas', async () => {
+    const other = { lat: -20.5, lon: -54.6 }
+    const storage = makeStorage({
+      [historyKey(other)]: JSON.stringify([{ at: FIXED_NOW.toISOString(), scores: { fire: 1 } }])
+    })
+    const { computed, actions } = setup({ storage })
+
+    await actions.loadAll()
+
+    expect(computed.riskHistory.value).toHaveLength(1)
+    expect(computed.riskHistory.value[0].scores.fire).toBeGreaterThan(0)
+  })
+
+  it('na simulação mostra -- nos indicadores e não grava histórico nem dispara notificação', async () => {
+    const saveSnapshot = vi.fn()
+    const handleRisks = vi.fn()
+    const notifications = { requestPermission: vi.fn().mockResolvedValue('granted'), handleRisks }
+    const { computed, actions } = setup({ saveSnapshot, notifications })
+
+    await actions.loadAll()
+    expect(saveSnapshot).toHaveBeenCalledTimes(1)
+    expect(handleRisks).toHaveBeenCalledTimes(1)
+
+    actions.toggleSimulation()
+
+    expect(computed.operationalContext.value.tempAnomaly).toBe('--')
+    expect(computed.operationalContext.value.precip30d).toBe('--')
+    expect(computed.operationalContext.value.pm25).toBe('--')
+    expect(computed.operationalContext.value.usAqi).toBe('--')
+
+    await actions.refreshAll()
+
+    expect(saveSnapshot).toHaveBeenCalledTimes(1)
+    expect(handleRisks).toHaveBeenCalledTimes(1)
+  })
+
+  it('só habilita alertas quando a permissão do navegador não está negada', async () => {
+    class DeniedNotification {
+      static permission = 'denied'
+      static requestPermission = vi.fn(async () => 'denied')
+    }
+    vi.stubGlobal('Notification', DeniedNotification)
+    const { state, actions } = setup()
+
+    expect(state.alertSettings.available).toBe(false)
+    expect(state.alertSettings.permission).toBe('denied')
+    expect(await actions.requestAlerts()).toBe('denied')
+    expect(DeniedNotification.requestPermission).not.toHaveBeenCalled()
+    expect(state.alertEnabled.value).toBe(false)
+  })
+
+  it('ativa alertas quando a permissão é concedida', async () => {
+    class GrantedNotification {
+      static permission = 'granted'
+      static requestPermission = vi.fn(async () => 'granted')
+    }
+    vi.stubGlobal('Notification', GrantedNotification)
+    const { state, actions } = setup()
+
+    expect(state.alertSettings.available).toBe(true)
+    expect(await actions.requestAlerts()).toBe('granted')
+    expect(state.alertEnabled.value).toBe(true)
+    expect(state.alertSettings.permission).toBe('granted')
+  })
+
+  it('persiste o throttle em ALERT_STATE_KEY e adapta o alerta para a Notification nativa', async () => {
+    const created = []
+    class FakeNotification {
+      static permission = 'granted'
+      static requestPermission = vi.fn(async () => 'granted')
+      constructor(title, options) { created.push({ title, options }) }
+    }
+    vi.stubGlobal('Notification', FakeNotification)
+    const storage = makeStorage()
+    const { actions } = setup({ storage })
+
+    await actions.loadAll()
+
+    expect(storage.map.has(ALERT_STATE_KEY)).toBe(true)
+    expect(created.length).toBeGreaterThan(0)
+    expect(created[0].title).toContain('ClimaxBR')
+    expect(created[0].options.body).toContain('módulo')
   })
 })

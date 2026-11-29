@@ -62,14 +62,14 @@ export function normalizeWeather(payload) {
     daily = d.time.map(function (date, index) {
       return {
         date: date,
-        tempMax: numeric(d.temperature_2m_max ? d.temperature_2m_max[index] : null, null),
-        tempMin: numeric(d.temperature_2m_min ? d.temperature_2m_min[index] : null, null),
-        humidityMin: numeric(d.relative_humidity_2m_min ? d.relative_humidity_2m_min[index] : null, null),
-        windMax: numeric(d.wind_speed_10m_max ? d.wind_speed_10m_max[index] : null, null),
-        gustMax: numeric(d.wind_gusts_10m_max ? d.wind_gusts_10m_max[index] : null, null),
-        precipSum: numeric(d.precipitation_sum ? d.precipitation_sum[index] : null, null),
-        windDir: numeric(d.wind_direction_10m_dominant ? d.wind_direction_10m_dominant[index] : null, null),
-        uvMax: numeric(d.uv_index_max ? d.uv_index_max[index] : null, null)
+        tempMax: nullableNumeric(d.temperature_2m_max ? d.temperature_2m_max[index] : null),
+        tempMin: nullableNumeric(d.temperature_2m_min ? d.temperature_2m_min[index] : null),
+        humidityMin: nullableNumeric(d.relative_humidity_2m_min ? d.relative_humidity_2m_min[index] : null),
+        windMax: nullableNumeric(d.wind_speed_10m_max ? d.wind_speed_10m_max[index] : null),
+        gustMax: nullableNumeric(d.wind_gusts_10m_max ? d.wind_gusts_10m_max[index] : null),
+        precipSum: nullableNumeric(d.precipitation_sum ? d.precipitation_sum[index] : null),
+        windDir: nullableNumeric(d.wind_direction_10m_dominant ? d.wind_direction_10m_dominant[index] : null),
+        uvMax: nullableNumeric(d.uv_index_max ? d.uv_index_max[index] : null)
       }
     })
   }

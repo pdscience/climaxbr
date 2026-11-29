@@ -180,6 +180,28 @@ describe('normalizeWeather', () => {
     })
   })
 
+  it('devolve nulos nos campos diários ausentes em vez de zeros fabricados', () => {
+    const payload = structuredClone(weatherPayload)
+    payload.daily = {
+      time: ['2026-11-28', '2026-11-29'],
+      temperature_2m_max: [36, null],
+      relative_humidity_2m_min: [null, 20]
+    }
+
+    const weather = normalizeWeather(payload)
+
+    expect(weather.daily).toEqual([
+      {
+        date: '2026-11-28', tempMax: 36, tempMin: null, humidityMin: null,
+        windMax: null, gustMax: null, precipSum: null, windDir: null, uvMax: null
+      },
+      {
+        date: '2026-11-29', tempMax: null, tempMin: null, humidityMin: 20,
+        windMax: null, gustMax: null, precipSum: null, windDir: null, uvMax: null
+      }
+    ])
+  })
+
   it('rejeita payload sem current ou hourly', () => {
     expect(() => normalizeWeather({ current: {} })).toThrow('resposta meteorológica incompleta')
   })

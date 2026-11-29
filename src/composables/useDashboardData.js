@@ -8,12 +8,17 @@ import {
 } from '../lib/dashboardView.js'
 import { formatEmission, localISOInZone, offsetLabel, timezoneOffsetSeconds } from '../lib/datetime.js'
 import { buildForecastTimeline, buildWindowSummary, getUpcomingHours } from '../lib/forecast.js'
-import { dms, formatCoordinate, stateToUF } from '../lib/format.js'
+import { dms, formatCoordinate, formatInteger, formatNumber, stateToUF } from '../lib/format.js'
+import { ALERT_STATE_KEY } from '../lib/riskAlerts.js'
+import { readRiskHistory, saveRiskSnapshot } from '../lib/riskHistory.js'
 import { evaluateFire } from '../lib/risk/fire.js'
 import { evaluateAll, RISK_MODULES } from '../lib/risk/registry.js'
+import { fetchAirQuality } from '../services/airQuality.js'
+import { fetchClimateAnomaly } from '../services/climateArchive.js'
 import { fetchGeocoding } from '../services/geocoding.js'
 import { fetchInpeHotspots } from '../services/inpe.js'
 import { fetchOpenMeteo } from '../services/openMeteo.js'
+import { useRiskNotifications } from './useRiskNotifications.js'
 import { clockNow, useClock } from './useClock.js'
 
 export function useDashboardData(deps = {}) {
@@ -22,7 +27,49 @@ export function useDashboardData(deps = {}) {
   const fetchWeather = deps.fetchWeather || fetchOpenMeteo
   const fetchHotspots = deps.fetchHotspots || fetchInpeHotspots
   const fetchCities = deps.fetchCities || fetchGeocoding
+  const fetchAir = deps.fetchAir || fetchAirQuality
+  const fetchAnomaly = deps.fetchAnomaly || fetchClimateAnomaly
+  const saveSnapshot = deps.saveSnapshot || saveRiskSnapshot
+  const readHistory = deps.readHistory || readRiskHistory
   const { now, tick, start: startClock, stop: stopClock } = useClock(provider)
+
+  function notificationPermission() {
+    if (typeof Notification === 'undefined') return 'unsupported'
+    return Notification.permission || 'default'
+  }
+
+  function readAlertState() {
+    try {
+      if (!storage) return {}
+      const raw = storage.getItem(ALERT_STATE_KEY)
+      const parsed = raw ? JSON.parse(raw) : null
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
+    } catch (err) {
+      return {}
+    }
+  }
+
+  function writeAlertState(value) {
+    try {
+      if (!storage) return
+      storage.setItem(ALERT_STATE_KEY, JSON.stringify(value))
+    } catch (err) {}
+  }
+
+  function notifyBrowserAlert(alert) {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return null
+    try {
+      return new Notification(alert.title, { body: alert.body })
+    } catch (err) {
+      return null
+    }
+  }
+
+  const notifications = deps.notifications || useRiskNotifications({
+    getState: readAlertState,
+    setState: writeAlertState,
+    notify: deps.notifyRisk || notifyBrowserAlert
+  })
 
   const location = ref({ ...DEFAULT_LOCATION })
   const liveWeather = ref(null)
@@ -32,6 +79,17 @@ export function useDashboardData(deps = {}) {
   const activeRiskId = ref('fire')
   const weatherLoading = ref(false)
   const inpeLoading = ref(false)
+  const air = ref(null)
+  const anomaly = ref(null)
+  const airState = ref('loading')
+  const anomalyState = ref('loading')
+  const initialPermission = notificationPermission()
+  const alertEnabled = ref(initialPermission === 'granted')
+  const alertSettings = reactive({
+    available: initialPermission !== 'denied' && initialPermission !== 'unsupported',
+    permission: initialPermission,
+    denied: initialPermission === 'denied'
+  })
   const weatherError = ref('')
   const inpeError = ref('')
   const lastSync = ref(null)
@@ -58,14 +116,17 @@ export function useDashboardData(deps = {}) {
 
   let weatherSeq = 0
   let inpeSeq = 0
+  let contextSeq = 0
   let toastTimer = null
   let copyTimer = null
+  const historyVersion = ref(0)
 
   const state = {
     location, liveWeather, liveHotspots, scenario, simulation, activeRiskId,
     weatherLoading, inpeLoading, weatherError, inpeError, api, lastSync, lastInpeSync,
     now, toast, copyFeedback, cityQuery, cityResults, showCityResults,
-    searchLoading, searchError, manual, activeTab
+    searchLoading, searchError, manual, activeTab,
+    air, anomaly, airState, anomalyState, alertEnabled, alertSettings
   }
 
   function setTimer(fn, ms) {
@@ -87,9 +148,36 @@ export function useDashboardData(deps = {}) {
   }
 
   function notify(message, type) {
-    toast.value = { message, type: type || 'success' }
+    const text = message && typeof message === 'object' ? (message.body || message.title || '') : message
+    toast.value = { message: text, type: type || 'success' }
     clearTimer(toastTimer)
     toastTimer = setTimer(() => { toast.value = null }, 4200)
+  }
+
+  function contextValue(raw, digits, suffix) {
+    if (raw === null || raw === undefined || raw === '') return '--'
+    const text = formatNumber(raw, digits)
+    return text === '--' ? '--' : text + (suffix || '')
+  }
+
+  function contextInteger(raw, suffix) {
+    if (raw === null || raw === undefined || raw === '') return '--'
+    const text = formatInteger(raw)
+    return text === '--' ? '--' : text + (suffix || '')
+  }
+
+  function publishRiskSnapshot() {
+    if (simulation.value || api.weather.state !== 'online' || !displayWeather.value) return
+    const snapshot = risks.value
+    if (!snapshot.length) return
+    const at = clockNow(provider)
+    try {
+      saveSnapshot(location.value, snapshot, at, storage)
+      historyVersion.value++
+    } catch (err) {}
+    try {
+      notifications.handleRisks(snapshot, at)
+    } catch (err) {}
   }
 
   function cacheKey() {
@@ -123,8 +211,38 @@ export function useDashboardData(deps = {}) {
   const current = computedRef(() => (displayWeather.value ? displayWeather.value.current : null))
   const risks = computedRef(() => {
     if (!displayWeather.value) return []
-    const evaluated = evaluateAll(displayWeather.value, displayHotspots.value, location.value)
+    const context = {
+      air: simulation.value ? null : air.value,
+      anomaly: simulation.value ? null : anomaly.value
+    }
+    const evaluated = evaluateAll(displayWeather.value, displayHotspots.value, location.value, context)
     return RISK_MODULES.map((module) => Object.assign({ id: module.id, label: module.label }, evaluated[module.id]))
+  })
+  const riskHistory = computedRef(() => {
+    if (!storage) return []
+    try {
+      historyVersion.value
+      return readHistory(location.value, now.value, storage)
+    } catch (err) {
+      return []
+    }
+  })
+  const operationalContext = computedRef(() => {
+    const hidden = simulation.value
+    const a = hidden ? null : anomaly.value
+    const q = hidden ? null : air.value
+    return {
+      simulated: hidden,
+      tempAnomaly: contextValue(a && a.tempAnomaly, 1, ' °C'),
+      precip30d: contextValue(a && a.accumulatedPrecip, 1, ' mm'),
+      dryDays: contextInteger(a && a.dryDays, ' dias'),
+      meanTemp: contextValue(a && a.meanTemp, 1, ' °C'),
+      pm25: contextValue(q && q.pm25, 1, ' µg/m³'),
+      pm10: contextValue(q && q.pm10, 1, ' µg/m³'),
+      usAqi: contextInteger(q && q.usAqi),
+      airSource: hidden || !q ? '--' : (q.source || '--'),
+      anomalySource: hidden || !a ? '--' : 'Open-Meteo Archive'
+    }
   })
   const activeRisk = computedRef(() => risks.value.find((risk) => risk.id === activeRiskId.value) || null)
   const summary = computedRef(() => (displayWeather.value ? buildWindowSummary(displayWeather.value, evaluateFire) : null))
@@ -222,7 +340,8 @@ export function useDashboardData(deps = {}) {
     localDateShort, zuluDateShort, localDateLong, max72, sparkTemp, sparkHumidity,
     sparkGust, humidityStatus, humidityValueClass, coordinateDms, coordinateDecimal,
     timezoneCityLabel, fireRisk, gaugeCircumference, gaugeOffset, peakRiskLabel,
-    peakRiskClass, operationalReading, riskContext
+    peakRiskClass, operationalReading, riskContext,
+    riskHistory, operationalContext
   }
 
   async function loadWeather() {
@@ -309,13 +428,64 @@ export function useDashboardData(deps = {}) {
     }
   }
 
+  async function loadContextSources() {
+    const seq = ++contextSeq
+    const lat = location.value.lat
+    const lon = location.value.lon
+    const date = localISOInZone(timezone.value, now.value).slice(0, 10)
+    airState.value = 'loading'
+    anomalyState.value = 'loading'
+    const results = await Promise.allSettled([
+      Promise.resolve().then(() => fetchAir(lat, lon)),
+      Promise.resolve().then(() => fetchAnomaly(lat, lon, date))
+    ])
+    if (seq !== contextSeq) return
+    if (results[0].status === 'fulfilled' && results[0].value) {
+      air.value = results[0].value
+      airState.value = 'online'
+    } else {
+      air.value = null
+      airState.value = 'error'
+    }
+    if (results[1].status === 'fulfilled' && results[1].value) {
+      anomaly.value = results[1].value
+      anomalyState.value = 'online'
+    } else {
+      anomaly.value = null
+      anomalyState.value = 'error'
+    }
+  }
+
   function loadAll() {
-    loadWeather()
-    loadHotspots()
+    const weather = loadWeather()
+    const hotspots = loadHotspots()
+    const context = loadContextSources()
+    return Promise.all([weather, hotspots, context]).then(() => {
+      publishRiskSnapshot()
+    })
   }
 
   function refreshAll() {
-    loadAll()
+    return loadAll()
+  }
+
+  async function requestAlerts() {
+    if (alertSettings.denied) return 'denied'
+    const permission = await notifications.requestPermission()
+    const current = notificationPermission()
+    const denied = permission === 'denied' || current === 'denied'
+    alertSettings.permission = denied ? 'denied' : permission
+    alertSettings.denied = denied
+    alertSettings.available = !denied && (current !== 'unsupported' || permission === 'granted')
+    alertEnabled.value = permission === 'granted' && !denied
+    if (permission === 'granted') {
+      notify('Alertas do navegador ativados para mudanças de risco.', 'success')
+    } else if (denied) {
+      notify('Notificações negadas pelo navegador. Ajuste a permissão para reativar os alertas.', 'error')
+    } else {
+      notify('Permissão de notificações não concedida neste navegador.', 'info')
+    }
+    return permission
   }
 
   async function searchCities() {
@@ -347,6 +517,11 @@ export function useDashboardData(deps = {}) {
     location.value = Object.assign({}, nextLocation, { timezone: timezoneFallback })
     liveWeather.value = null
     liveHotspots.value = []
+    air.value = null
+    anomaly.value = null
+    airState.value = 'loading'
+    anomalyState.value = 'loading'
+    contextSeq++
     weatherError.value = ''
     inpeError.value = ''
     lastSync.value = null
@@ -504,10 +679,10 @@ export function useDashboardData(deps = {}) {
   }
 
   const actions = {
-    loadWeather, loadHotspots, loadAll, refreshAll, searchCities, selectCity,
-    applyLocation, toggleManual, applyManualCoordinates, toggleSimulation,
-    setActiveRisk, copyActiveBulletin, downloadBulletin, notify,
-    tickClock: tick, startClock, stopClock
+    loadWeather, loadHotspots, loadContextSources, loadAll, refreshAll,
+    requestAlerts, searchCities, selectCity, applyLocation, toggleManual,
+    applyManualCoordinates, toggleSimulation, setActiveRisk, copyActiveBulletin,
+    downloadBulletin, notify, tickClock: tick, startClock, stopClock
   }
 
   return { state, computed, actions }
