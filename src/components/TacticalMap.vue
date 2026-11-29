@@ -6,6 +6,14 @@
         <h2 id="mapa-tatico" class="panel-title">Mapa tático de propagação</h2>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-1.5">
+        <select v-model="windyOverlay" class="field-input" style="width:118px;height:28px;padding:0 8px;font-size:10px" aria-label="Camada Windy">
+          <option value="wind">Vento</option>
+          <option value="temp">Temperatura</option>
+          <option value="rain">Chuva</option>
+        </select>
+        <button type="button" class="btn btn-windy" @click="showWindy = !showWindy">
+          {{ showWindy ? 'Voltar Leaflet' : 'Abrir Windy' }}
+        </button>
         <span class="pill" :class="hotspots.length ? 'amber' : 'cyan'">{{ hotspots.length }} focos / 48h</span>
         <span class="pill cyan">Raio {{ monitoringRadius }} km</span>
         <span class="pill red">IUF</span>
@@ -28,6 +36,16 @@
         <span>{{ mapSourceLabel }}</span>
       </div>
 
+      <iframe
+        v-if="showWindy"
+        :src="windyUrl"
+        class="windy-frame"
+        title="Visual Windy para teste"
+        loading="lazy"
+        allowfullscreen
+        sandbox="allow-scripts allow-same-origin allow-popups"
+      ></iframe>
+
       <div v-if="mapError" class="map-overlay inset-0 z-[600] grid place-items-center bg-slate-950/85 p-6 text-center">
         <div>
           <svg class="icon icon-lg mx-auto text-amber-400" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 21H2L12 3Z"/><path d="M12 9v5"/><path d="M12 17.5v.1"/></svg>
@@ -36,25 +54,16 @@
         </div>
       </div>
 
-      <div v-if="!hotspots.length" class="map-overlay map-empty-card">
-        <div class="flex items-start gap-2.5">
-          <svg class="icon mt-0.5 shrink-0 text-cyan-400" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
-          <div>
-            <strong>{{ hotspotEmptyTitle }}</strong>
-            <p>{{ hotspotEmptyText }}</p>
-          </div>
-        </div>
-        <button v-if="!simulation" type="button" class="btn btn-sim shrink-0" @click="emit('toggle-simulation')">
-          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
-          Simular
-        </button>
-      </div>
     </div>
     <footer class="map-footer">
       <span>Varredura: <b>{{ inpeWindowLabel }}</b> &bull; {{ hotspots.length }} focos no raio</span>
       <span v-if="nearestHotspot" class="alert-text">Mais próximo: <b class="text-amber-300">{{ formatDistance(nearestHotspot.distanceKm) }}</b> &bull; setor {{ nearestHotspot.bearingLabel }} &bull; {{ nearestHotspot.satellite }}</span>
       <span v-else>Sem focos georreferenciados no raio de {{ monitoringRadius }} km</span>
       <span>Distâncias em relação à sede <b>{{ location.name }}/{{ location.uf }}</b></span>
+      <button v-if="!simulation && !hotspots.length" type="button" class="btn btn-sim shrink-0" @click="emit('toggle-simulation')">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7V5Z"/></svg>
+        Simular
+      </button>
     </footer>
   </section>
 </template>
@@ -79,6 +88,8 @@ const props = defineProps({
 const emit = defineEmits(['error', 'toggle-simulation'])
 
 const mapEl = ref(null)
+const showWindy = ref(false)
+const windyOverlay = ref('wind')
 const { initMap, updateMap, dispose } = useTacticalMap({
   mapEl,
   location: computed(() => props.location),
@@ -89,6 +100,32 @@ const { initMap, updateMap, dispose } = useTacticalMap({
 })
 
 const monitoringRadius = MONITOR_RADIUS_KM
+const windyUrl = computed(() => {
+  const lat = Number(props.location && props.location.lat)
+  const lon = Number(props.location && props.location.lon)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return ''
+  const params = new URLSearchParams({
+    lat: String(lat),
+    lon: String(lon),
+    detailLat: String(lat),
+    detailLon: String(lon),
+    zoom: '9',
+    level: 'surface',
+    overlay: windyOverlay.value,
+    menu: '',
+    message: '',
+    marker: '',
+    calendar: 'now',
+    pressure: '',
+    type: 'map',
+    location: 'coordinates',
+    detail: 'true',
+    metricTemp: '°C',
+    metricWind: 'km/h',
+    radarRange: '-1'
+  })
+  return 'https://embed.windy.com/embed2.html?' + params.toString()
+})
 const nearestHotspot = computed(() => (props.hotspots.length ? props.hotspots[0] : null))
 const inpeWindowLabel = computed(() => {
   if (!props.lastInpeSync) return 'janela de 48 h'

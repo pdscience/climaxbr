@@ -34,7 +34,7 @@ export function useTacticalMap({ mapEl, location, weather, hotspots, downwindDir
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
         maxZoom: 19
       }).addTo(map)
-      L.control.zoom({ position: 'bottomright' }).addTo(map)
+      L.control.zoom({ position: 'bottomleft' }).addTo(map)
       L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map)
       overlays = L.layerGroup().addTo(map)
       updateMap(true)
