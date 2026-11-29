@@ -14,7 +14,7 @@ export const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast'
 export const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search'
 export const INPE_WFS_URL = 'https://terrabrasilis.dpi.inpe.br/queimadas/geoserver/wfs'
 export const INPE_LAYER = 'dados_abertos:focos_48h_br_todosats'
-export const CACHE_PREFIX = 'sentinela-fogo:weather:v1:'
+export const CACHE_PREFIX = 'climaxbr:weather:v1:'
 
 export const UF_BY_STATE = {
   'Acre': 'AC', 'Alagoas': 'AL', 'Amapá': 'AP', 'Amazonas': 'AM', 'Bahia': 'BA',

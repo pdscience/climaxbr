@@ -487,7 +487,7 @@ export function useDashboardData(deps = {}) {
     try {
       const text = bulletin.value.text + '\n\n' + '--- DESPACHO SINTÉTICO ---' + '\n' + bulletin.value.dispatch
       const safeName = String(location.value.name).replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')
-      const fileName = 'SENTINELA-FOGO_' + bulletin.value.reference + '_' + safeName + '.txt'
+      const fileName = 'CLIMAXBR_' + bulletin.value.reference + '_' + safeName + '.txt'
       const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')

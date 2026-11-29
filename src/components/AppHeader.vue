@@ -17,7 +17,7 @@
               <span class="pill">SCI</span>
             </div>
             <h1 class="mt-1 font-display text-[26px] font-extrabold uppercase leading-none tracking-[.03em] text-slate-100 sm:text-[30px]">
-              SENTINELA<span class="text-amber-400">-FOGO</span>
+              CLIMAX<span class="text-amber-400">BR</span>
             </h1>
             <p class="mt-1 mono text-[8px] uppercase tracking-[.17em] text-slate-500">Monitoramento preventivo e alerta de queimadas</p>
           </div>

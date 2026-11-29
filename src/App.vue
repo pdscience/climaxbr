@@ -143,7 +143,7 @@
 
       <div class="footer-note mt-5 flex flex-col gap-2 pb-5 sm:flex-row sm:items-start sm:justify-between">
         <p class="max-w-3xl"><b>SISTEMA DE APOIO À DECISÃO.</b> Não substitui a avaliação presencial do comandante do incidente, o monitoramento oficial do INPE/BDQueimadas nem os protocolos do Plano de Contingência municipal. Dados sujeitos a latência, resolução espacial e erro de modelo. Em emergência, acione o 193 (CBM) e o 199 (Defesa Civil).</p>
-        <p class="footer-brand shrink-0">SENTINELA<span>-FOGO</span> &bull; MVP v1.0</p>
+        <p class="footer-brand shrink-0">CLIMAX<span>BR</span> &bull; MVP v1.0</p>
       </div>
     </main>
 

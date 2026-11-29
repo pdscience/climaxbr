@@ -58,7 +58,7 @@ export function buildDispatch(ctx) {
   var nearest = ctx.nearest
   var downwind = ctx.downwindDirection
   var lines = []
-  lines.push('*** SENTINELA-FOGO / DESPACHO PREVENTIVO ***');
+  lines.push('*** CLIMAXBR / DESPACHO PREVENTIVO ***');
   lines.push('REF: ' + ctx.reference);
   lines.push('MUNICIPIO: ' + String(loc.name).toUpperCase() + (loc.uf ? '/' + loc.uf : '') + ' | RAIO ' + MONITOR_RADIUS_KM + ' KM');
   lines.push('CLASSIFICACAO: ' + r.meta.label + ' | INDICE ' + r.score + '/100 | 30-30-30: ' + r.extremeCount + '/3');
@@ -96,7 +96,7 @@ export function buildGenericDispatch(ctx) {
   const loc = ctx.location || {}
   const label = labelFor(ctx.riskId || (r && r.id), r)
   const lines = []
-  lines.push('*** SENTINELA-FOGO ***')
+  lines.push('*** CLIMAXBR ***')
   lines.push('DESPACHO PREVENTIVO — ' + label)
   lines.push('REF: ' + ctx.reference)
   lines.push('MUNICIPIO: ' + String(loc.name).toUpperCase() + (loc.uf ? '/' + loc.uf : '') + ' | RAIO ' + MONITOR_RADIUS_KM + ' KM')
@@ -129,7 +129,7 @@ function buildFireBulletin(ctx) {
   }
 
   add('BOLETIM PREVENTIVO E PLANO DE AÇÃO OPERACIONAL');
-  add('SENTINELA-FOGO — SALA DE SITUAÇÃO / SISTEMA DE COMANDO DE INCIDENTES (SCI)');
+  add('CLIMAXBR — SALA DE SITUAÇÃO / SISTEMA DE COMANDO DE INCIDENTES (SCI)');
   add('');
   add('BOLETIM Nº: ' + ctx.reference);
   add('CLASSIFICAÇÃO: USO OPERACIONAL — DEFESA CIVIL / CORPO DE BOMBEIROS MILITAR');
@@ -212,7 +212,7 @@ function buildFireBulletin(ctx) {
   add('7.2 Reavaliar este parecer a cada nova sincronização meteorológica ou imediatamente se houver mudança de vento, aumento de rajada, queda de umidade ou detecção de novo foco.');
   add('7.3 Em emergência real, acionar CBM 193 e Defesa Civil 199. Não aguardar atualização automática do painel.');
   add('');
-  add('Documento gerado automaticamente pelo módulo de análise preventiva SENTINELA-FOGO.');
+  add('Documento gerado automaticamente pelo módulo de análise preventiva CLIMAXBR.');
   add('Emitido em ' + ctx.localNowText + ' HL / ' + ctx.zuluNowText + 'Z.');
   add('--- FIM DO BOLETIM ---');
 
@@ -250,7 +250,7 @@ function buildGenericBulletin(ctx) {
   }
 
   add('BOLETIM PREVENTIVO E PLANO DE AÇÃO OPERACIONAL')
-  add('SENTINELA-FOGO — SALA DE SITUAÇÃO / SISTEMA DE COMANDO DE INCIDENTES (SCI)')
+  add('CLIMAXBR — SALA DE SITUAÇÃO / SISTEMA DE COMANDO DE INCIDENTES (SCI)')
   add('')
   add('BOLETIM Nº: ' + ctx.reference)
   add('CLASSIFICAÇÃO: USO OPERACIONAL — DEFESA CIVIL / CORPO DE BOMBEIROS MILITAR')
@@ -310,7 +310,7 @@ function buildGenericBulletin(ctx) {
   add('7.2 Reavaliar este parecer a cada nova sincronização meteorológica ou imediatamente se houver mudança significativa das condições observadas.')
   add('7.3 Em emergência real, acionar CBM 193 e Defesa Civil 199. Não aguardar atualização automática do painel.')
   add('')
-  add('Documento gerado automaticamente pelo módulo de análise preventiva SENTINELA-FOGO.')
+  add('Documento gerado automaticamente pelo módulo de análise preventiva CLIMAXBR.')
   add('Emitido em ' + ctx.localNowText + ' HL / ' + ctx.zuluNowText + 'Z.')
   add('--- FIM DO BOLETIM ---')
 
@@ -333,8 +333,8 @@ function buildGenericBulletin(ctx) {
 export function buildBulletin(ctx) {
   if (!ctx || !ctx.current || !ctx.risk) {
     return {
-      text: 'BOLETIM PREVENTIVO E PLANO DE AÇÃO OPERACIONAL\nSENTINELA-FOGO — SALA DE SITUAÇÃO\n\nAGUARDANDO TELEMETRIA METEOROLÓGICA\n\nNão há dados válidos para emitir parecer. Verifique a conexão com a API Open-Meteo, aguarde a sincronização ou ative o cenário crítico simulado para treinamento.\n\nEm emergência real, acione imediatamente o CBM (193) e a Defesa Civil (199).',
-      dispatch: '*** SENTINELA-FOGO ***\nSEM TELEMETRIA VÁLIDA. VERIFICAR CONEXÃO E SINCronizar ANTES DE QUALQUER DESPACHO.',
+      text: 'BOLETIM PREVENTIVO E PLANO DE AÇÃO OPERACIONAL\nCLIMAXBR — SALA DE SITUAÇÃO\n\nAGUARDANDO TELEMETRIA METEOROLÓGICA\n\nNão há dados válidos para emitir parecer. Verifique a conexão com a API Open-Meteo, aguarde a sincronização ou ative o cenário crítico simulado para treinamento.\n\nEm emergência real, acione imediatamente o CBM (193) e a Defesa Civil (199).',
+      dispatch: '*** CLIMAXBR ***\nSEM TELEMETRIA VÁLIDA. VERIFICAR CONEXÃO E SINCronizar ANTES DE QUALQUER DESPACHO.',
       reference: ctx ? ctx.reference : undefined
     }
   }

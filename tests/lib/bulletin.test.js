@@ -97,7 +97,7 @@ describe('buildBulletin — ramo fire portado do legado', () => {
     const text = buildBulletin(makeCtx()).text
     const anchors = [
       'BOLETIM PREVENTIVO E PLANO DE AÇÃO OPERACIONAL',
-      'SENTINELA-FOGO — SALA DE SITUAÇÃO / SISTEMA DE COMANDO DE INCIDENTES (SCI)',
+      'CLIMAXBR — SALA DE SITUAÇÃO / SISTEMA DE COMANDO DE INCIDENTES (SCI)',
       'CLASSIFICAÇÃO: USO OPERACIONAL — DEFESA CIVIL / CORPO DE BOMBEIROS MILITAR',
       '2.5 A taxa de propagação não é convertida em km/h neste parecer',
       '4.9 Registrar o nível de prontidão, horário de acionamento, recursos mobilizados e responsável em livro de ocorrência / Sala de Situação.',
@@ -106,7 +106,7 @@ describe('buildBulletin — ramo fire portado do legado', () => {
       '6.4 O índice 30-30-30 é um indicador operacional preventivo.',
       '7.1 Encaminhar ao comandante do GBM, à Coordenadoria Municipal de Proteção e Defesa Civil (COMPDEC) e à Sala de Situação estadual.',
       '7.3 Em emergência real, acionar CBM 193 e Defesa Civil 199. Não aguardar atualização automática do painel.',
-      'Documento gerado automaticamente pelo módulo de análise preventiva SENTINELA-FOGO.'
+      'Documento gerado automaticamente pelo módulo de análise preventiva CLIMAXBR.'
     ]
     anchors.forEach((anchor) => expect(text).toContain(anchor))
     expect(text).toMatch(/^2\. DIAGNÓSTICO E COMPORTAMENTO PREVISTO DO FOGO$/m)
@@ -140,7 +140,7 @@ describe('buildBulletin — ramo fire portado do legado', () => {
     })
 
     expect(result.dispatch).toBe(expected)
-    expect(result.dispatch).toContain('*** SENTINELA-FOGO / DESPACHO PREVENTIVO ***')
+    expect(result.dispatch).toContain('*** CLIMAXBR / DESPACHO PREVENTIVO ***')
     expect(result.dispatch).toContain('CLASSIFICACAO: CRÍTICO / EXTREMO | INDICE ' + ctx.risk.score + '/100 | 30-30-30: 3/3')
     expect(result.dispatch).toContain('ACAO: PRONTIDAO VERMELHA; MOBILIZAR ABT/ABTS E VC')
     expect(result.dispatch.endsWith('*** FIM ***')).toBe(true)
@@ -181,7 +181,7 @@ describe('buildBulletin — ramos genéricos (alagamento, tempestade, calor e ve
       const risk = evaluateRisk(id, weather, [], location)
       const result = buildBulletin(makeCtx({ riskId: id, risk, simulation: true }))
 
-      expect(result.dispatch).toContain('*** SENTINELA-FOGO ***')
+      expect(result.dispatch).toContain('*** CLIMAXBR ***')
       expect(result.dispatch).toContain(risk.label)
       expect(result.dispatch).toContain(risk.meta.label)
       expect(result.dispatch).not.toContain('30-30-30')
@@ -256,13 +256,13 @@ describe('buildBulletin — sem telemetria', () => {
 
     expect(result.text).toBe(
       'BOLETIM PREVENTIVO E PLANO DE AÇÃO OPERACIONAL\n' +
-      'SENTINELA-FOGO — SALA DE SITUAÇÃO\n\n' +
+      'CLIMAXBR — SALA DE SITUAÇÃO\n\n' +
       'AGUARDANDO TELEMETRIA METEOROLÓGICA\n\n' +
       'Não há dados válidos para emitir parecer. Verifique a conexão com a API Open-Meteo, aguarde a sincronização ou ative o cenário crítico simulado para treinamento.\n\n' +
       'Em emergência real, acione imediatamente o CBM (193) e a Defesa Civil (199).'
     )
     expect(result.dispatch).toBe(
-      '*** SENTINELA-FOGO ***\nSEM TELEMETRIA VÁLIDA. VERIFICAR CONEXÃO E SINCronizar ANTES DE QUALQUER DESPACHO.'
+      '*** CLIMAXBR ***\nSEM TELEMETRIA VÁLIDA. VERIFICAR CONEXÃO E SINCronizar ANTES DE QUALQUER DESPACHO.'
     )
     expect(result.reference).toBe('SF-TEST')
   })

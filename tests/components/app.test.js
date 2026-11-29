@@ -86,7 +86,7 @@ describe('renderização SSR do painel', () => {
     expect(html).toContain('UR ≤ 30%: <b>12%</b>')
     expect(html).toContain('V ≥ 30 km/h: <b>67 km/h</b>')
     expect(html).toContain('41,0 °C, umidade relativa de 12%')
-    expect(html).toContain('*** SENTINELA-FOGO / DESPACHO PREVENTIVO ***')
+    expect(html).toContain('*** CLIMAXBR / DESPACHO PREVENTIVO ***')
     expect(warnings).toEqual([])
   })
 
