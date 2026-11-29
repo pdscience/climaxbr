@@ -276,3 +276,44 @@ describe('useDashboardData — relógio e cenário sintético', () => {
     expect(scenario.hotspots[0].simulated).toBe(true)
   })
 })
+
+describe('useDashboardData — computados de apresentação', () => {
+  it('expõe fuso, rótulos de data e coordenadas para o cabeçalho e localização', async () => {
+    const { computed, actions } = setup()
+    await actions.loadWeather()
+
+    expect(computed.timezone.value).toBe('America/Campo_Grande')
+    expect(computed.utcOffsetLabel.value).toBe('UTC-04:00')
+    expect(computed.localDateShort.value).toBe('28 DE NOV')
+    expect(computed.zuluDateShort.value).toBe('28 DE NOV')
+    expect(computed.localDateLong.value).toMatch(/28 DE NOV DE 2026/)
+    expect(computed.coordinateDms.value).toContain('22°')
+    expect(computed.coordinateDecimal.value).toBe('-22.22111, -54.80556')
+    expect(computed.timezoneCityLabel.value).toBe('MATO GROSSO DO SUL • America/Campo Grande')
+  })
+
+  it('expõe sparklines, máximos e leitura operacional para a telemetria', async () => {
+    const { computed, actions } = setup()
+    await actions.loadWeather()
+
+    expect(computed.max72.value.maxTemp).toBe(41)
+    expect(computed.sparkTemp.value.points).toContain(',')
+    expect(computed.sparkHumidity.value.points).toContain(',')
+    expect(computed.sparkGust.value.points).toContain(',')
+    expect(computed.humidityStatus.value).toBe('CRÍTICO')
+    expect(computed.humidityValueClass.value).toBe('value-danger')
+    expect(computed.fireRisk.value.score).toBeGreaterThan(89)
+    expect(computed.gaugeOffset.value).toBeLessThan(10)
+    expect(computed.operationalReading.value).toContain('Os três critérios')
+  })
+
+  it('expõe o pico da linha temporal e o texto do seletor por fenômeno', async () => {
+    const { computed, actions } = setup()
+    await actions.loadWeather()
+
+    expect(computed.peakRiskLabel.value).toBe('CRÍTICO / EXTREMO')
+    expect(computed.peakRiskClass.value).toBe('red')
+    actions.setActiveRisk('flood')
+    expect(computed.riskContext.value).toContain('mm em 24 h')
+  })
+})

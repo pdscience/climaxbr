@@ -2,9 +2,13 @@ import { computed as computedRef, reactive, ref } from 'vue'
 import { buildScenario } from '../data/simulation.js'
 import { buildBulletin } from '../lib/bulletin.js'
 import { CACHE_PREFIX, DEFAULT_LOCATION, MONITOR_RADIUS_KM } from '../lib/constants.js'
-import { formatEmission, localISOInZone, timezoneOffsetSeconds } from '../lib/datetime.js'
-import { buildForecastTimeline, buildWindowSummary } from '../lib/forecast.js'
-import { stateToUF } from '../lib/format.js'
+import {
+  dateLabels, operationalReading as operationalReadingFrom, peakInfo,
+  riskContext as riskContextFrom, sparkline
+} from '../lib/dashboardView.js'
+import { formatEmission, localISOInZone, offsetLabel, timezoneOffsetSeconds } from '../lib/datetime.js'
+import { buildForecastTimeline, buildWindowSummary, getUpcomingHours } from '../lib/forecast.js'
+import { dms, formatCoordinate, stateToUF } from '../lib/format.js'
 import { evaluateFire } from '../lib/risk/fire.js'
 import { evaluateAll, RISK_MODULES } from '../lib/risk/registry.js'
 import { fetchGeocoding } from '../services/geocoding.js'
@@ -151,6 +155,43 @@ export function useDashboardData(deps = {}) {
       return '--:--'
     }
   })
+  const utcOffsetLabel = computedRef(() => offsetLabel(utcOffsetSeconds.value))
+  const nextHours24 = computedRef(() => getUpcomingHours(displayWeather.value, 24))
+  const sparkTemp = computedRef(() => sparkline(nextHours24.value.map((hour) => hour.temp)))
+  const sparkHumidity = computedRef(() => sparkline(nextHours24.value.map((hour) => hour.humidity)))
+  const sparkGust = computedRef(() => sparkline(nextHours24.value.map((hour) => hour.gust)))
+  const max72 = computedRef(() => summary.value || { maxTemp: null, minHumidity: null, maxGust: null, maxWind: null })
+  const humidityValueClass = computedRef(() => {
+    if (!current.value) return ''
+    if (current.value.humidity < 30) return 'value-danger'
+    if (current.value.humidity <= 45) return 'value-warn'
+    return ''
+  })
+  const humidityStatus = computedRef(() => {
+    if (!current.value) return '--'
+    if (current.value.humidity < 30) return 'CRÍTICO'
+    if (current.value.humidity <= 45) return 'ATENÇÃO'
+    return 'FAIXA OK'
+  })
+  const coordinateDms = computedRef(() => dms(location.value.lat, 'lat') + '  ' + dms(location.value.lon, 'lon'))
+  const coordinateDecimal = computedRef(() => formatCoordinate(location.value.lat) + ', ' + formatCoordinate(location.value.lon))
+  const timezoneCityLabel = computedRef(() => {
+    const stateName = location.value.state ? String(location.value.state).toUpperCase() : 'BRASIL'
+    return stateName + ' • ' + String(timezone.value).replace(/_/g, ' ')
+  })
+  const dateParts = computedRef(() => dateLabels(now.value, timezone.value))
+  const localDateShort = computedRef(() => dateParts.value.localDateShort)
+  const zuluDateShort = computedRef(() => dateParts.value.zuluDateShort)
+  const localDateLong = computedRef(() => dateParts.value.localDateLong)
+  const fireRisk = computedRef(() => risks.value.find((risk) => risk.id === 'fire') || null)
+  const gaugeCircumference = 2 * Math.PI * 33
+  const gaugeOffset = computedRef(() => (fireRisk.value ? gaugeCircumference * (1 - fireRisk.value.score / 100) : gaugeCircumference))
+  const peak = computedRef(() => peakInfo(forecastTimeline.value))
+  const peakRiskLabel = computedRef(() => peak.value.label)
+  const peakRiskClass = computedRef(() => peak.value.css)
+  const operationalReading = computedRef(() => operationalReadingFrom(activeRisk.value, simulation.value))
+  const riskContext = computedRef(() => riskContextFrom(activeRiskId.value, activeRisk.value, current.value))
+
   const bulletin = computedRef(() => {
     Math.floor(now.value.getTime() / 60000)
     const localNow = localISOInZone(timezone.value, now.value)
@@ -176,7 +217,11 @@ export function useDashboardData(deps = {}) {
   const computed = {
     displayWeather, displayHotspots, current, risks, activeRisk, summary,
     forecastTimeline, downwindDirection, nearestHotspot, bulletin,
-    localClock, zuluClock, lastSyncLabel
+    localClock, zuluClock, lastSyncLabel, timezone, utcOffsetSeconds, utcOffsetLabel,
+    localDateShort, zuluDateShort, localDateLong, max72, sparkTemp, sparkHumidity,
+    sparkGust, humidityStatus, humidityValueClass, coordinateDms, coordinateDecimal,
+    timezoneCityLabel, fireRisk, gaugeCircumference, gaugeOffset, peakRiskLabel,
+    peakRiskClass, operationalReading, riskContext
   }
 
   async function loadWeather() {
