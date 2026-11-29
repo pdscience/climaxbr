@@ -165,31 +165,31 @@
               <dl class="legend-list">
                 <div class="legend-item">
                   <dt>Queimadas</dt>
-                  <dd><b>Mede:</b> receptividade do combustível fino pela regra 30-30-30 (temperatura, umidade e vento), com apoio dos focos de calor próximos. <b>Fonte:</b> Open-Meteo e INPE/BDQueimadas (focos em 48 h). <b>Valor alto:</b> ignição fácil e propagação rápida em vegetação seca.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> receptividade do combustível fino pela regra 30-30-30 (temperatura, umidade e vento), com apoio dos focos de calor próximos. <b class="legend-key-source">Fonte:</b> Open-Meteo e INPE/BDQueimadas (focos em 48 h). <b class="legend-key-value">Valor alto:</b> ignição fácil e propagação rápida em vegetação seca.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>Alagamento</dt>
-                  <dd><b>Mede:</b> chuva acumulada em 24 h, pico horário e probabilidade de precipitação. <b>Fonte:</b> Open-Meteo (previsão horária). <b>Valor alto:</b> drenagem urbana sobrepujada, com alagamento de vias e áreas baixas.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> chuva acumulada em 24 h, pico horário e probabilidade de precipitação. <b class="legend-key-source">Fonte:</b> Open-Meteo (previsão horária). <b class="legend-key-value">Valor alto:</b> drenagem urbana sobrepujada, com alagamento de vias e áreas baixas.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>Tempestade</dt>
-                  <dd><b>Mede:</b> energia potencial convectiva (CAPE), trovoada e rajada máxima em 24 h. <b>Fonte:</b> Open-Meteo (previsão horária). <b>Valor alto:</b> trovoadas intensas, raios, granizo e queda de árvores.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> energia potencial convectiva (CAPE), trovoada e rajada máxima em 24 h. <b class="legend-key-source">Fonte:</b> Open-Meteo (previsão horária). <b class="legend-key-value">Valor alto:</b> trovoadas intensas, raios, granizo e queda de árvores.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>Onda de calor</dt>
-                  <dd><b>Mede:</b> temperatura aparente máxima, umidade mínima e índice UV. <b>Fonte:</b> Open-Meteo (previsão horária). <b>Valor alto:</b> risco de desidratação e insolação, sobretudo para idosos e crianças.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> temperatura aparente máxima, umidade mínima e índice UV. <b class="legend-key-source">Fonte:</b> Open-Meteo (previsão horária). <b class="legend-key-value">Valor alto:</b> risco de desidratação e insolação, sobretudo para idosos e crianças.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>Ventos fortes</dt>
-                  <dd><b>Mede:</b> rajada máxima, vento sustentado e razão entre rajada e vento. <b>Fonte:</b> Open-Meteo (previsão horária). <b>Valor alto:</b> danos estruturais, queda de árvores e aceleração da frente de fogo.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> rajada máxima, vento sustentado e razão entre rajada e vento. <b class="legend-key-source">Fonte:</b> Open-Meteo (previsão horária). <b class="legend-key-value">Valor alto:</b> danos estruturais, queda de árvores e aceleração da frente de fogo.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>Seca / FWI</dt>
-                  <dd><b>Mede:</b> Índice de Risco de Incêndio (FWI), calculado com temperatura, umidade, vento e precipitação diária. <b>Fonte:</b> Open-Meteo Archive e previsão diária. <b>Valor alto:</b> combustível muito seco e incêndios de difícil controle.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> Índice de Risco de Incêndio (FWI), calculado com temperatura, umidade, vento e precipitação diária. <b class="legend-key-source">Fonte:</b> Open-Meteo Archive e previsão diária. <b class="legend-key-value">Valor alto:</b> combustível muito seco e incêndios de difícil controle.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>Fumaça / Qualidade do ar</dt>
-                  <dd><b>Mede:</b> concentração de PM2.5 e índice de qualidade do ar (AQI). <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> fumaça de queimadas e risco respiratório para a população.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> concentração de PM2.5 e índice de qualidade do ar (AQI). <b class="legend-key-source">Fonte:</b> Open-Meteo Air Quality. <b class="legend-key-value">Valor alto:</b> fumaça de queimadas e risco respiratório para a população.</dd>
                 </div>
               </dl>
             </div>
@@ -198,27 +198,27 @@
               <dl class="legend-list">
                 <div class="legend-item">
                   <dt>Anomalia térmica</dt>
-                  <dd><b>Mede:</b> diferença entre a temperatura máxima do último dia e a média dos 30 dias anteriores. <b>Fonte:</b> Open-Meteo Archive. <b>Valor alto:</b> dia atipicamente quente, com maior estresse térmico e vegetativo.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> diferença entre a temperatura máxima do último dia e a média dos 30 dias anteriores. <b class="legend-key-source">Fonte:</b> Open-Meteo Archive. <b class="legend-key-value">Valor alto:</b> dia atipicamente quente, com maior estresse térmico e vegetativo.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>Chuva 30 dias</dt>
-                  <dd><b>Mede:</b> precipitação acumulada nos 30 dias anteriores. <b>Fonte:</b> Open-Meteo Archive. <b>Valor alto:</b> solo saturado, com risco de alagamento mesmo após chuva moderada.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> precipitação acumulada nos 30 dias anteriores. <b class="legend-key-source">Fonte:</b> Open-Meteo Archive. <b class="legend-key-value">Valor alto:</b> solo saturado, com risco de alagamento mesmo após chuva moderada.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>Dias secos</dt>
-                  <dd><b>Mede:</b> quantidade de dias com precipitação inferior a 1 mm em 30 dias. <b>Fonte:</b> Open-Meteo Archive. <b>Valor alto:</b> estiagem prolongada e secagem do combustível vegetal.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> quantidade de dias com precipitação inferior a 1 mm em 30 dias. <b class="legend-key-source">Fonte:</b> Open-Meteo Archive. <b class="legend-key-value">Valor alto:</b> estiagem prolongada e secagem do combustível vegetal.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>PM2.5</dt>
-                  <dd><b>Mede:</b> concentração de material particulado fino em µg/m³. <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> poluição por fumaça e risco respiratório.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> concentração de material particulado fino em µg/m³. <b class="legend-key-source">Fonte:</b> Open-Meteo Air Quality. <b class="legend-key-value">Valor alto:</b> poluição por fumaça e risco respiratório.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>PM10</dt>
-                  <dd><b>Mede:</b> concentração de material particulado inalável em µg/m³. <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> poluição por poeira e fumaça grossa, com risco respiratório.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> concentração de material particulado inalável em µg/m³. <b class="legend-key-source">Fonte:</b> Open-Meteo Air Quality. <b class="legend-key-value">Valor alto:</b> poluição por poeira e fumaça grossa, com risco respiratório.</dd>
                 </div>
                 <div class="legend-item">
                   <dt>AQI (EUA)</dt>
-                  <dd><b>Mede:</b> índice de qualidade do ar na escala norte-americana. <b>Fonte:</b> Open-Meteo Air Quality. <b>Valor alto:</b> qualidade do ar degradada, com recomendação de reduzir atividades externas.</dd>
+                  <dd><b class="legend-key-measure">Mede:</b> índice de qualidade do ar na escala norte-americana. <b class="legend-key-source">Fonte:</b> Open-Meteo Air Quality. <b class="legend-key-value">Valor alto:</b> qualidade do ar degradada, com recomendação de reduzir atividades externas.</dd>
                 </div>
               </dl>
             </div>

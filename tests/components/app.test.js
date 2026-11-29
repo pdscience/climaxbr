@@ -218,9 +218,9 @@ describe('renderização SSR do painel', () => {
       'Anomalia térmica', 'Chuva 30 dias', 'Dias secos', 'PM2.5', 'PM10', 'AQI'
     ]
     items.forEach((item) => expect(legend).toContain(item))
-    expect((legend.match(/<b>Mede:<\/b>/g) || []).length).toBe(13)
-    expect((legend.match(/<b>Fonte:<\/b>/g) || []).length).toBe(13)
-    expect((legend.match(/<b>Valor alto:<\/b>/g) || []).length).toBe(13)
+    expect((legend.match(/<b class="legend-key-measure">Mede:<\/b>/g) || []).length).toBe(13)
+    expect((legend.match(/<b class="legend-key-source">Fonte:<\/b>/g) || []).length).toBe(13)
+    expect((legend.match(/<b class="legend-key-value">Valor alto:<\/b>/g) || []).length).toBe(13)
   })
 
   it('mostra narrativa, critérios com valores e despacho do fenômeno ativo', async () => {
@@ -276,5 +276,14 @@ describe('renderização SSR do painel', () => {
     expect(html).not.toContain('Máx. 72h <b>-- °C</b>')
     expect(html).not.toContain('<span class="text-slate-400"><b class="metric-max">--</b> km/h</span>')
     expect(warnings).toEqual([])
+  })
+
+  it('cabeçalho sem o emblema mantém o título e os controles', async () => {
+    const html = await renderToString(createSSRApp(AppHeader, headerProps))
+    expect(html).not.toContain('rounded-xl border border-amber-500/40')
+    expect(html).not.toContain('bg-emerald-400')
+    expect(html).toContain('CLIMAX')
+    expect(html).toContain('Simular cenário crítico')
+    expect(html).toContain('Hora local')
   })
 })

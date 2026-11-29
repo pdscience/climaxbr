@@ -2,25 +2,16 @@
   <header class="border-b border-slate-800/80 bg-slate-950/55 backdrop-blur-xl">
     <div class="mx-auto max-w-[1600px] px-4 py-4 sm:px-6">
       <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-        <div class="flex items-center gap-3.5">
-          <div class="relative grid h-13 w-13 shrink-0 place-items-center rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-400" style="height:52px;width:52px;box-shadow:0 0 28px -8px rgba(245,158,11,.45),inset 0 1px 0 rgba(255,255,255,.08)">
-            <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 2.8 20.2 6.5V12c0 5-3.5 8.4-8.2 9.3C7.3 20.4 3.8 17 3.8 12V6.5L12 2.8Z"/>
-              <path d="M12 17.4c2.2 0 3.5-1.3 3.5-3 0-1.3-.7-2.6-2-4-.1 1.2-.6 2.1-1.3 2.8.1-1.9-.5-3.5-1.7-4.9.1 2.3-2.3 3.5-2.3 6.1 0 1.7 1.3 3 3.8 3Z" fill="rgba(245,158,11,.18)"/>
-            </svg>
-            <span class="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-slate-950 bg-emerald-400"></span>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="mono text-[8px] font-bold uppercase tracking-[.22em] text-amber-400/90">Defesa Civil &bull; Corpo de Bombeiros Militar</span>
+            <span class="pill amber">Sala de Situação</span>
+            <span class="pill">SCI</span>
           </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="mono text-[8px] font-bold uppercase tracking-[.22em] text-amber-400/90">Defesa Civil &bull; Corpo de Bombeiros Militar</span>
-              <span class="pill amber">Sala de Situação</span>
-              <span class="pill">SCI</span>
-            </div>
-            <h1 class="mt-1 font-display text-[26px] font-extrabold uppercase leading-none tracking-[.03em] text-slate-100 sm:text-[30px]">
-              CLIMAX<span class="text-amber-400">BR</span>
-            </h1>
-            <p class="mt-1 mono text-[8px] uppercase tracking-[.17em] text-slate-500">Monitoramento preventivo e alerta de queimadas</p>
-          </div>
+          <h1 class="mt-1 font-display text-[26px] font-extrabold uppercase leading-none tracking-[.03em] text-slate-100 sm:text-[30px]">
+            CLIMAX<span class="text-amber-400">BR</span>
+          </h1>
+          <p class="mt-1 mono text-[8px] uppercase tracking-[.17em] text-slate-500">Monitoramento preventivo e alerta de queimadas</p>
         </div>
 
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center">

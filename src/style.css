@@ -260,7 +260,7 @@
     @media (min-width: 1100px) { .forecast-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @media (min-width: 1380px) { .forecast-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
     @media (min-width: 768px) { .context-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (min-width: 1100px) { .context-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .legend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1100px) { .legend-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 640px) and (max-width: 899px) { .risk-selector-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (min-width: 900px) and (max-width: 1099px) { .risk-selector-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     @media (min-width: 1400px) { .risk-selector-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
@@ -351,3 +351,10 @@
     .app-shell .metric-max { color: #34d399 !important; font-weight: 800; }
     .app-shell .metric-min { color: #f87171 !important; font-weight: 800; }
     .app-shell .metric-normal { color: #fbbf24 !important; font-weight: 800; }
+    .app-shell .legend-summary { font-size: 13px; color: #fbbf24; }
+    .app-shell .legend-group-title { font-size: 12px; color: #67e8f9; }
+    .app-shell .legend-item dt { font-size: 12px; color: #fbbf24; }
+    .app-shell .legend-item dd { font-size: 12px; line-height: 1.6; color: #fff; }
+    .app-shell .legend-key-measure { color: #34d399 !important; font-size: 12px !important; font-weight: 800; }
+    .app-shell .legend-key-source { color: #67e8f9 !important; font-size: 12px !important; font-weight: 800; }
+    .app-shell .legend-key-value { color: #f87171 !important; font-size: 12px !important; font-weight: 800; }
