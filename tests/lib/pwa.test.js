@@ -19,4 +19,10 @@ describe('modo offline', () => {
     expect(sw).toMatch(/arcgisonline/)
     expect(read('index.html')).toContain('/manifest.webmanifest')
   })
+
+  it('não referencia o OpenWeatherMap no cache de tiles', () => {
+    const sw = read('public/sw.js')
+    expect(sw).toContain("const CACHE = 'climaxbr-v2'")
+    expect(sw).not.toMatch(/openweathermap/i)
+  })
 })

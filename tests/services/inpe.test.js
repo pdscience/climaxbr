@@ -93,6 +93,16 @@ describe('fetchInpeHotspots', () => {
     })
   })
 
+  it('aceita limites maiores para a página de focos', async () => {
+    const fetchMock = mockWFS(featureCollection([]))
+
+    await fetchInpeHotspots(-22.22111, -54.80556, 250, { maxFeatures: 400, limit: 150 })
+
+    const url = new URL(fetchMock.mock.calls[0][0])
+    expect(url.searchParams.get('maxFeatures')).toBe('400')
+    expect(url.searchParams.get('bbox')).not.toBe('-55.38779,-22.76373,-54.22333,-21.67849,EPSG:4326')
+  })
+
   it('normaliza foco com distância, rumo e campos do legado', async () => {
     mockWFS(featureCollection([hotspotFeature]))
 

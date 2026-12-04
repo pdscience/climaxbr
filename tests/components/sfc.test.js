@@ -8,8 +8,16 @@ const ROOT = resolve(process.cwd(), 'src/components')
 const COMPONENTS = [
   'AppHeader.vue', 'LocationPanel.vue', 'TelemetryGrid.vue', 'OperationalContext.vue',
   'RiskSelector.vue', 'RiskAnalysis.vue', 'ForecastTimeline.vue', 'OperationalNotes.vue',
-  'TacticalMap.vue'
+  'TacticalMap.vue', 'AppNav.vue', 'PageHeader.vue', 'ApiKeysPanel.vue',
+  'WeatherLayerControls.vue', 'WeatherInfoCards.vue', 'WeatherTimeline.vue', 'MapLegend.vue',
+  'FireSummary.vue', 'FireTable.vue', 'FireSourceCard.vue'
 ]
+
+const VIEWS = ['DashboardView.vue', 'WeatherMapsView.vue', 'FireView.vue']
+
+function loadView(name) {
+  return loadComponent(name, resolve(process.cwd(), 'src/views'))
+}
 
 function loadComponent(name, directory = ROOT) {
   const filename = resolve(directory, name)
@@ -40,6 +48,10 @@ describe('SFCs do painel', () => {
     expect(() => loadApp()).not.toThrow()
   })
 
+  it.each(VIEWS)('compila %s sem erros de script ou template', (name) => {
+    expect(() => loadView(name)).not.toThrow()
+  })
+
   it('mantém o sprite SVG de ícones inline e sem CDN', () => {
     const { source } = loadApp()
     const symbols = [
@@ -53,18 +65,24 @@ describe('SFCs do painel', () => {
   })
 
   it('monta as seções na ordem do legado', () => {
-    const { source } = loadApp()
+    const { source } = loadView('DashboardView.vue')
     const tags = [
-      'AppHeader', 'LocationPanel', 'TelemetryGrid', 'OperationalContext', 'RiskSelector',
-      'TacticalMap', 'RiskAnalysis', 'ForecastTimeline', 'OperationalNotes', 'footer-note'
+      'TelemetryGrid', 'OperationalContext', 'RiskSelector', 'TacticalMap',
+      'RiskAnalysis', 'ForecastTimeline', 'OperationalNotes', 'footer-note'
     ]
     const positions = tags.map((tag) => source.indexOf(tag))
     positions.forEach((position) => expect(position).toBeGreaterThanOrEqual(0))
     expect([...positions]).toEqual([...positions].sort((a, b) => a - b))
+
+    const shell = loadApp().source
+    const shellTags = ['AppHeader', 'AppNav', 'LocationPanel', 'DashboardView']
+    const shellPositions = shellTags.map((tag) => shell.indexOf(tag))
+    shellPositions.forEach((position) => expect(position).toBeGreaterThanOrEqual(0))
+    expect([...shellPositions]).toEqual([...shellPositions].sort((a, b) => a - b))
   })
 
   it('passa todas as props e escuta os eventos de TacticalMap', () => {
-    const { source } = loadApp()
+    const { source } = loadView('DashboardView.vue')
     const props = [
       'hotspots', 'current', 'downwind-direction', 'map-error', 'location',
       'simulation', 'source-state', 'last-inpe-sync'
@@ -96,7 +114,9 @@ describe('SFCs do painel', () => {
   })
 
   it('preserva classes e textos pt-BR das seções portadas', () => {
-    const sources = COMPONENTS.map((name) => loadComponent(name).source).join('\n') + loadApp().source
+    const sources = COMPONENTS.map((name) => loadComponent(name).source).join('\n')
+      + VIEWS.map((name) => loadView(name).source).join('\n')
+      + loadApp().source
     const markers = [
       'panel location-panel', 'Área de vigilância', 'telemetry-card', 'Temperatura do ar',
       'Umidade relativa', 'Vento de superfície', 'Índice de risco', 'mapa-tatico',
@@ -116,18 +136,20 @@ describe('SFCs do painel', () => {
   })
 
   it('liga contexto, histórico e alertas nos componentes do painel', () => {
-    const { source } = loadApp()
-    expect(source).toMatch(/<OperationalContext[\s\S]*?:context="operationalContext"/)
-    expect(source).toMatch(/<OperationalContext[\s\S]*?:anomaly="anomaly"/)
-    expect(source).toMatch(/<OperationalContext[\s\S]*?:air-state="airState"/)
-    expect(source).toMatch(/<RiskSelector[\s\S]*?:history="riskHistory"/)
-    expect(source).toMatch(/<AppHeader[\s\S]*?:alert-settings="alertSettings"/)
-    expect(source).toMatch(/<AppHeader[\s\S]*?:alert-enabled="alertEnabled"/)
-    expect(source).toMatch(/<AppHeader[\s\S]*?@request-alerts=/)
+    const view = loadView('DashboardView.vue').source
+    expect(view).toMatch(/<OperationalContext[\s\S]*?:context="operationalContext"/)
+    expect(view).toMatch(/<OperationalContext[\s\S]*?:anomaly="anomaly"/)
+    expect(view).toMatch(/<OperationalContext[\s\S]*?:air-state="airState"/)
+    expect(view).toMatch(/<RiskSelector[\s\S]*?:history="riskHistory"/)
+
+    const shell = loadApp().source
+    expect(shell).toMatch(/<AppHeader[\s\S]*?:alert-settings="alertSettings"/)
+    expect(shell).toMatch(/<AppHeader[\s\S]*?:alert-enabled="alertEnabled"/)
+    expect(shell).toMatch(/<AppHeader[\s\S]*?@request-alerts=/)
   })
 
   it('mantém a legenda dentro do footer-note existente', () => {
-    const { source } = loadApp()
+    const { source } = loadView('DashboardView.vue')
     expect(source).toMatch(/<div class="footer-note[\s\S]*?<details[\s\S]*?LEGENDA DOS INDICADORES/)
     expect((source.match(/<details/g) || []).length).toBe(1)
   })

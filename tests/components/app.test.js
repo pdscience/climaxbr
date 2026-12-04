@@ -286,4 +286,12 @@ describe('renderização SSR do painel', () => {
     expect(html).toContain('Simular cenário crítico')
     expect(html).toContain('Hora local')
   })
+
+  it('expõe a navegação entre as três páginas', async () => {
+    const html = await renderToString(createSSRApp(App))
+    expect(html).toContain('href="#/"')
+    expect(html).toContain('href="#/mapas"')
+    expect(html).toContain('href="#/focos"')
+    expect(html).toContain('Fontes / Chaves')
+  })
 })

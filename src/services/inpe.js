@@ -46,14 +46,16 @@ function normalizeHotspot(feature, centerLat, centerLon, radiusKm) {
   }
 }
 
-export async function fetchInpeHotspots(lat, lon, radiusKm) {
+export async function fetchInpeHotspots(lat, lon, radiusKm, options = {}) {
+  const maxFeatures = Math.max(1, Math.min(Number(options.maxFeatures) || 120, 1000))
+  const limit = Math.max(1, Math.min(Number(options.limit) || 60, 500))
   const params = new URLSearchParams({
     service: 'WFS',
     version: '1.0.0',
     request: 'GetFeature',
     typeName: INPE_LAYER,
     outputFormat: 'application/json',
-    maxFeatures: '120',
+    maxFeatures: String(maxFeatures),
     bbox: inpeBBox(lat, lon, radiusKm)
   })
   const data = await fetchJSON(INPE_WFS_URL + '?' + params.toString(), { timeoutMs: 16000 })
@@ -68,7 +70,7 @@ export async function fetchInpeHotspots(lat, lon, radiusKm) {
     hotspots.push(normalized)
   })
   hotspots.sort(function (a, b) { return a.distanceKm - b.distanceKm })
-  if (hotspots.length > 60) hotspots = hotspots.slice(0, 60)
+  if (hotspots.length > limit) hotspots = hotspots.slice(0, limit)
   return {
     hotspots: hotspots,
     totalFeatures: features.length,

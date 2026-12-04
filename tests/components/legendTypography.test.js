@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(new URL('../../src/style.css', import.meta.url), 'utf8')
-const app = readFileSync(new URL('../../src/App.vue', import.meta.url), 'utf8')
+const dashboard = readFileSync(new URL('../../src/views/DashboardView.vue', import.meta.url), 'utf8')
 
 describe('tipografia da legenda', () => {
   it('rótulos da legenda têm classes próprias', () => {
-    expect(app).toContain('<b class="legend-key-measure">Mede:</b>')
-    expect(app).toContain('<b class="legend-key-source">Fonte:</b>')
-    expect(app).toContain('<b class="legend-key-value">Valor alto:</b>')
+    expect(dashboard).toContain('<b class="legend-key-measure">Mede:</b>')
+    expect(dashboard).toContain('<b class="legend-key-source">Fonte:</b>')
+    expect(dashboard).toContain('<b class="legend-key-value">Valor alto:</b>')
   })
 
   it('amplia e coloriza título, descrição e rótulos', () => {
